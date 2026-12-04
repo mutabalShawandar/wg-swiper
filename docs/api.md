@@ -189,7 +189,7 @@ RLS: participants select their own matches (active and ended). Created **only** 
 |---|---|---|
 | blocker_id / blocked_id | uuid | FK profiles, cascade; PK pair; no self-block |
 | created_at | timestamptz | |
-RLS: the blocker selects their own blocks; the blocked user never sees them. A block in either direction hides both users from each other's feed, makes `swipe` fail with `P0002` both ways, and ends any active match. (Block list with names for settings: not built yet, needs an RPC in P5.)
+RLS: the blocker selects their own blocks; the blocked user never sees them. A block in either direction hides both users from each other's feed and ends any active match. The blocker's `swipe` on the blocked user fails with `P0002`; the blocked user's `swipe` on the blocker behaves exactly like a swipe on someone who never liked them back (recorded, normal `23505` rules, `matched = false`), so a block can't be detected. (Block list with names for settings: not built yet, needs an RPC in P5.)
 
 ### `public.reports`
 | Column | Type | Notes |
@@ -204,13 +204,14 @@ RLS: only the reporter can read their reports. **No moderator role yet**: modera
 ### `swipe(p_target uuid, p_direction swipe_direction) returns table (matched boolean, match_id uuid)`
 Records a like or pass and creates the match on a mutual like (in the same transaction, serialised per pair so two simultaneous likes always match). PostgREST returns one row in an array.
 **Re-swipe rule:** a `pass` may later be upgraded to a `like` (e.g. an "undo" button); a `like` is final. Any other repeat fails with `23505`.
+**If the target blocked you:** the swipe is recorded with the same rules and errors but never creates a match (`matched = false`), indistinguishable from an unanswered like. Unblocking restores nothing: a like the blocker gave before blocking stays final, so that pair never matches; if the former blocker had not swiped yet, they can still like back later and match.
 
 | Error | When |
 |---|---|
 | `42501` | not authenticated, or caller not onboarded |
 | `22004` | target or direction null |
 | `22023` | swiping yourself |
-| `P0002` | target not available: unknown, not onboarded, same role, blocked in either direction, or already matched/unmatched with you (deliberately one code, so a block can't be detected) |
+| `P0002` | target not available: unknown, not onboarded, same role, **you** blocked them, or you already have (or had) a match with them |
 | `23505` | already swiped (repeat like, repeat pass, like → pass) |
 | `22P02` | invalid direction value |
 
@@ -275,7 +276,7 @@ type DiscoveryListing = {
 
 **Paging.** Order: `distance_km` ascending (unknown last), then `profile_id`. Keyset cursor `"<sort>:<uuid>"` (treat as opaque). `p_limit` is clamped to 1..50 (null → 20). A malformed cursor → `22023`. Cards you swipe drop out, so re-fetching page 1 after swiping is also fine.
 
-**Privacy guarantees (#15).** Never returned: `location` points, `birthdate`, email, `host_id`, or any coordinates. `distance_km` is computed between points snapped to a ~1 km grid (0.015° lon × 0.01° lat) and rounded **up** to whole km with a minimum of 2 (show `2` as "< 2 km"). The caller can't pass a point or radius: the feed uses only their own stored prefs/listings, so moving one's own search point reveals at most the ~1 km grid cell of a listing, not its position. The same applies to a seeker's search point seen from the host side.
+**Privacy guarantees (#15).** Never returned: `location` points, `birthdate`, email, `host_id`, or any coordinates. `distance_km` is computed between points snapped to a ~2 km grid (0.03° lon × 0.02° lat, about 2.0 × 2.2 km in Germany) and rounded **up** to whole km with a minimum of 3 (show `3` as "< 3 km"). The caller can't pass a point or radius: the feed uses only their own stored prefs/listings. **Realistic precision:** someone who keeps moving their own search point and re-querying can find at most the ~2 × 2.2 km grid cell (about 4-5 km²) of a listing, never its position; in dense cities that is coarser than the district shown anyway, in rural areas it can narrow things to a village or a few streets. Rate limits on location changes and feed calls (P6) will make such probing slower. The same applies to a seeker's search point seen from the host side.
 
 Errors: `42501` not authenticated or not onboarded; `22023` invalid cursor.
 

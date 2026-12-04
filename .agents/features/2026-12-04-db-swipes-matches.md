@@ -20,7 +20,7 @@ Tests in `supabase/tests/`: `swipes_matches`, `blocks_reports`, `discovery_feed`
 `npx supabase db reset --network-id local-network`, `npx supabase test db --network-id local-network`, `npx supabase db lint --network-id local-network --schema public,private --level warning`, `npm run -s db:types`. Client calls: `supabase.rpc('get_discovery_feed' | 'swipe' | 'unmatch' | 'block' | 'unblock' | 'report_user' | 'get_matches', …)`, see `docs/api.md`.
 
 ## Decisions and why
-See the ADR. Short: one card per person (host card carries up to 5 fitting listings); pass → like allowed, like final, unmatch final; reporting always blocks; block via RPC because it ends matches; one `P0002` error for every "not available" reason so blocks can't be detected; distance from ~1 km snapped grid points, rounded up, min 2 km, no caller-supplied point/radius; keyset order by distance bucket then profile id, limit clamped 1..50.
+See the ADR. Short: one card per person (host card carries up to 5 fitting listings); pass → like allowed, like final, unmatch final; reporting always blocks; block via RPC because it ends matches; a swipe on someone who blocked you behaves like an unanswered like (recorded, no match, same errors) so blocks can't be detected; distance from ~2 km snapped grid points, rounded up, min 3 km ("< 3 km"), no caller-supplied point/radius; keyset order by distance bucket then profile id, limit clamped 1..50.
 
 ## Contracts other agents depend on
 - RPC names, args, return shapes and error codes in `docs/api.md` (P4 discover/chat, P5 settings code against them).
@@ -29,11 +29,13 @@ See the ADR. Short: one card per person (host card carries up to 5 fitting listi
 - Error code `P0002` from `swipe` means "card no longer available": drop it from the stack.
 
 ## Not done / known gaps / unverified
-- Verified locally (CLI v3.0.0, 2026-12-04): db reset, pgTAP 313/313 (10 files), db lint public+private clean, security and performance advisors via local MCP: no findings (after a test run; FK indexes show `unused_index` INFO on a fresh DB until the cascade test scans them, same as P1).
+- Verified locally (CLI v3.0.0, 2026-12-04): db reset, pgTAP 332/332 (11 files, incl. `swipe_block_privacy`), db lint public+private clean, security and performance advisors via local MCP: no findings (after a test run; FK indexes show `unused_index` INFO on a fresh DB until the cascade test scans them, same as P1).
 - Concurrent mutual like checked once by hand with two psql sessions (the second waited on the pair lock and got `matched = true`); not covered by pgTAP.
 - Not exercised through PostgREST/the app; no seed data for discovery yet (P3 seed task).
 - Feed performance not measured; fit check is a per-row function, no GIST index (see ADR follow-ups).
 - No block-list-with-names RPC (P5 settings needs one), no moderator role, no rate limits on swipes/reports (P6). `stay_months` unused.
+- Security review follow-ups (not fixed here): no rate limits on location changes, feed calls, swipes or reports (P6); reports are unlimited and can be duplicated (P6); report evidence is cascade-deleted with the reported account, which moderation may need to retain (P6/P7, GDPR trade-off); the host-feed fit check runs per (listing, prefs) pair and won't scale without a prefilter (see ADR).
+- Location precision: a seeker moving their own search point can still find a listing's ~2 km grid cell (village level in rural areas); see ADR.
 - Host-side residual: a host can learn whether a seeker's (snapped) search point is within the seeker's radius of a listing they control; bounded to grid-cell precision, needs many listing edits; rate limits (P6) would further limit it.
 
 ## Notes for other agents

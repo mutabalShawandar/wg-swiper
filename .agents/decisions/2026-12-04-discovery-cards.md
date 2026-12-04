@@ -29,12 +29,15 @@ Supports an "undo pass" button without a separate table. Anything else repeated 
 ### 4. Block/unblock via RPCs, not owner-scoped inserts
 Blocking must also end the match, which clients can't write. So `blocks` has no client write grant; `block`/`unblock`/`report_user` (security definer in `private`) do it, serialised per pair with an advisory lock shared with `swipe`.
 
-### 5. Uniform "target not available" error
-`swipe` returns the same `P0002` for unknown, not onboarded, same role, blocked either way and already matched, so a user can't detect that someone blocked them.
+### 5. Blocks are undetectable from `swipe`
+If the target blocked the caller, `swipe` records the swipe with the normal rules (same `23505` cases) but never creates a match and returns `(false, null)`, exactly like a like nobody answered. `P0002` is only for unknown / not onboarded / same-role targets, blocks the caller made, and existing (or ended) matches, all of which the caller already knows about.
+- Rejected (first version): `P0002` for blocks in both directions. The security review showed it leaks: a repeat like gives `23505` before the block and `P0002` after, and the surviving swipe row rules out account deletion.
+- Unblock restores nothing. A like the blocker gave before blocking stays final, so that pair never matches; if the former blocker had not swiped yet, a fresh like from them after unblocking can match (their own new choice).
 
 ### 6. Coarse distance (#15)
 - The caller can't pass a point or radius; the feed uses only the caller's stored prefs/listings.
-- Distance is computed between points snapped to a ~1 km grid (0.015° lon × 0.01° lat) and rounded up to whole km, minimum 2 ("< 2 km"). The radius filter uses the same snapped distance. Since the exact point never enters the computation, moving one's own search point (or a host moving a listing) and watching bucket changes reveals at most the grid cell, which is coarser than or similar to the PLZ/district already shown.
+- Distance is computed between points snapped to a ~2 km grid (0.03° lon × 0.02° lat, about 2.0 × 2.2 km in Germany) and rounded up to whole km, minimum 3 ("< 3 km"). The radius filter uses the same snapped distance. Since the exact point never enters the computation, moving one's own search point (or a host moving a listing) and watching bucket changes reveals at most the grid cell (about 4-5 km²).
+- Realistic precision: in cities that is coarser than the district already shown; in rural areas it can narrow a listing down to a village or a few streets. A first version used a ~1 km grid; a security review recovered the exact cell by trilateration, so the grid was doubled. Rate limits on location changes and feed calls (P6) are the next layer.
 - Rejected: plain rounding of the true distance (bucket boundaries can be found by moving one's own point, which reveals the exact position).
 
 ### 7. Ordering and cursor
