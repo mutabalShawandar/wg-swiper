@@ -18,9 +18,9 @@ select is((select array_agg(a order by a) from unnest((select proargnames from p
 -- Coarse distance: moving a point inside its ~1 km grid cell changes nothing
 select is(private.coarse_distance_m('SRID=4326;POINT(13.40 52.52)', 'SRID=4326;POINT(13.4100 52.5200)'),
           private.coarse_distance_m('SRID=4326;POINT(13.40 52.52)', 'SRID=4326;POINT(13.4140 52.5230)'),
-          'distance does not change within a grid cell (no fine triangulation)');
-select is(private.distance_bucket_km(0), 2, 'distance bucket minimum is 2 km');
-select is(private.distance_bucket_km(2001), 3, 'distance rounded up to whole km');
+          'distance does not change within a ~2 km grid cell (no fine triangulation)');
+select is(private.distance_bucket_km(0), 3, 'distance bucket minimum is 3 km');
+select is(private.distance_bucket_km(3001), 4, 'distance rounded up to whole km');
 
 -- Seekers: a1 (Berlin centre, radius 10, budget 300-700, move-in Jan-Mar 2027),
 -- a2 (Munich, no point), a3 (no prefs), a4 (not onboarded).
@@ -79,8 +79,8 @@ set local role authenticated;
 -- Seeker a1
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000a1","role":"authenticated"}', true);
 select results_eq($$select right(profile_id::text, 2), distance_km from public.get_discovery_feed()$$,
-  $$values ('b1'::text, 2), ('b6'::text, 4)$$,
-  'seeker feed: fitting hosts only, nearest first; excludes far, over budget, too late, inactive, blocked both ways, not onboarded, matched');
+  $$values ('b1'::text, 3), ('b6'::text, 3)$$,
+  'seeker feed: fitting hosts only, nearest first (ties by id); excludes far, over budget, too late, inactive, blocked both ways, not onboarded, matched');
 select is((select role from public.get_discovery_feed() limit 1), 'host'::public.user_role, 'seeker sees host cards');
 select results_eq($$select display_name, age, bio, tag_slugs, photo_paths, city, district, plz from public.get_discovery_feed() limit 1$$,
   $$values ('Host b1'::text, extract(year from age(current_date, date '1990-05-17'))::int, 'flat'::text,
@@ -90,8 +90,8 @@ select results_eq($$select display_name, age, bio, tag_slugs, photo_paths, city,
 select is((select jsonb_array_length(listings) from public.get_discovery_feed() limit 1), 2, 'host card lists all fitting listings');
 select results_eq($$select l->>'id', (l->>'distance_km')::int, l->'photo_paths', (l->>'rent_warm')::int
                      from public.get_discovery_feed() f, jsonb_array_elements(f.listings) l where right(f.profile_id::text, 2) = 'b1'$$,
-  $$values ('10000000-0000-0000-0000-0000000000b1'::text, 2, '["10000000-0000-0000-0000-0000000000b1/room.jpg"]'::jsonb, 600),
-           ('10000000-0000-0000-0000-0000000001b1'::text, 8, '[]'::jsonb, 650)$$,
+  $$values ('10000000-0000-0000-0000-0000000000b1'::text, 3, '["10000000-0000-0000-0000-0000000000b1/room.jpg"]'::jsonb, 600),
+           ('10000000-0000-0000-0000-0000000001b1'::text, 7, '[]'::jsonb, 650)$$,
   'listing entries: id, coarse distance, photos, rent; nearest first');
 select is((select count(*)::int from public.get_discovery_feed() f, jsonb_array_elements(f.listings) l
             where l ? 'location' or l ? 'host_id' or l ? 'lat' or l ? 'lng'), 0, 'listing entries carry no location or host id');
@@ -134,7 +134,7 @@ select throws_ok($$select * from public.get_discovery_feed()$$, '42501', null, '
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000b1","role":"authenticated"}', true);
 select results_eq($$select right(profile_id::text, 2), role, city, distance_km, budget_min, budget_max, move_in_from, move_in_to, listings, district, plz
                      from public.get_discovery_feed()$$,
-  $$values ('a1'::text, 'seeker'::public.user_role, 'Berlin'::text, 2, 300, 700, date '2027-01-01', date '2027-03-01', null::jsonb, null::text, null::text)$$,
+  $$values ('a1'::text, 'seeker'::public.user_role, 'Berlin'::text, 3, 300, 700, date '2027-01-01', date '2027-03-01', null::jsonb, null::text, null::text)$$,
   'host feed: fitting seekers with search city, budget, move-in, coarse distance; no listings');
 select is((select count(*)::int from public.get_discovery_feed() f
             where f::text ilike '%1999-07-15%' or f::text ilike '%POINT%' or f::text like '%13.4%' or f::text ilike '%example.test%'),

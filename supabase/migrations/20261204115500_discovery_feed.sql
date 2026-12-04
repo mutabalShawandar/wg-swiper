@@ -4,11 +4,11 @@
 -- city/district/PLZ and a coarse distance. Never location, birthdate or email.
 -- Decision record: .agents/decisions/2026-12-04-discovery-cards.md
 
--- Distance between two points after snapping both to a grid of about 1 km
--- (0.015 deg lon x 0.01 deg lat, roughly 1.0 x 1.1 km in Germany). A caller
+-- Distance between two points after snapping both to a grid of about 2 km
+-- (0.03 deg lon x 0.02 deg lat, roughly 2.0 x 2.2 km in Germany). A caller
 -- who keeps moving their own search centre can at best find the grid cell of
--- a listing, never its exact point, because the exact point never enters the
--- computation.
+-- a listing (about 4-5 km2), never its exact point, because the exact point
+-- never enters the computation.
 create function private.coarse_distance_m(p_a extensions.geography, p_b extensions.geography)
 returns double precision
 language sql
@@ -16,14 +16,15 @@ immutable
 set search_path = ''
 as $$
   select extensions.st_distance(
-    extensions.st_snaptogrid(p_a::extensions.geometry, 0.015, 0.01)::extensions.geography,
-    extensions.st_snaptogrid(p_b::extensions.geometry, 0.015, 0.01)::extensions.geography
+    extensions.st_snaptogrid(p_a::extensions.geometry, 0.03, 0.02)::extensions.geography,
+    extensions.st_snaptogrid(p_b::extensions.geometry, 0.03, 0.02)::extensions.geography
   );
 $$;
 
 revoke all on function private.coarse_distance_m(extensions.geography, extensions.geography) from public, anon, authenticated;
 
--- Whole km, rounded up, minimum 2 (the app shows 2 as "< 2 km").
+-- Whole km, rounded up, minimum 3 (the app shows 3 as "< 3 km"): points in
+-- the same or a neighbouring ~2 km cell all read as "< 3 km".
 create function private.distance_bucket_km(p_meters double precision)
 returns integer
 language sql
@@ -31,7 +32,7 @@ immutable
 set search_path = ''
 as $$
   select case when p_meters is null then null
-              else greatest(2, ceil(p_meters / 1000.0))::integer end;
+              else greatest(3, ceil(p_meters / 1000.0))::integer end;
 $$;
 
 revoke all on function private.distance_bucket_km(double precision) from public, anon, authenticated;
