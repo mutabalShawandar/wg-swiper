@@ -7,6 +7,7 @@ status: done | partial
 date: YYYY-MM-DD
 security: SAFE @ <commit sha> | pending
 ---
+<!-- Public repo. Names only, never values: no keys, tokens, URLs with secrets, logs, emails or personal data. -->
 
 ## What was built (and where)
 <file paths and a short description>
@@ -18,7 +19,7 @@ security: SAFE @ <commit sha> | pending
 <choices made, alternatives rejected>
 
 ## Contracts other agents depend on
-<env vars, folder structure, exported APIs, tables/RPCs, i18n key conventions>
+<env var NAMES (never values), folder structure, exported APIs, tables/RPCs, i18n key conventions>
 
 ## Not done / known gaps / unverified
 <be honest>

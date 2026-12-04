@@ -22,7 +22,7 @@ Ports are fixed, so only one local stack can run. Parallel worktrees share it; d
 ## Keys
 Run `npx supabase status` for the URL and anon/service keys. They are well-known local demo keys but are not committed. Put them in an untracked `.env` as `EXPO_PUBLIC_SUPABASE_URL` / `EXPO_PUBLIC_SUPABASE_ANON_KEY`. The service-role key never goes into the app.
 
-## Loopback-only network (untrusted networks)
+## Loopback-only network (recommended default)
 ```
 docker network create -o 'com.docker.network.bridge.host_binding_ipv4=127.0.0.1' local-network
 npx supabase start --network-id local-network
@@ -41,6 +41,7 @@ Email signup on, confirmations off locally (mail goes to Mailpit anyway), passwo
 - [ ] Custom SMTP for auth mail; rate limits reviewed
 - [ ] MFA considered for the admin/dashboard accounts
 - [ ] Apple + Google providers configured from secrets, never from committed files
+- [ ] API "Exposed schemas" is only `public` (+ `graphql_public`); **never expose `private`** (it holds the security definer functions). The cloud setting is separate from `config.toml`.
 
 ## Local MCP
 Verified 2026-12-04 (CLI v3.0.0): `http://localhost:54321/mcp` answers MCP JSON-RPC **without any auth**, and the API port is bound to **all interfaces** (`0.0.0.0:54321`) by default. Tools include `execute_sql`, `apply_migration`, `get_advisors`, `generate_typescript_types`, `get_publishable_keys`.

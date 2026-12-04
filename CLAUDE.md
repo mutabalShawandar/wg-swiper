@@ -12,19 +12,22 @@ Tinder-style app for shared flats (WG) in Germany: seekers and hosts swipe, mutu
 - Before any `git push` or `gh` command run `gh auth switch --user mutabalShawandar` and confirm with `gh auth status`. Commit with that account's identity (set repo-local `user.name`/`user.email`, never global).
 - `main` is always working. **Never commit directly to `main`.** Everything lands via a branch merge.
 - Branch names: `feat/…`, `fix/…`, `chore/…`, `docs/…`, `test/…`.
-- Every task = one branch = one git worktree at `../wg-swiper-worktrees/<branch-name-with-dashes>`.
+- Every task = one branch = one git worktree at `.worktrees/<branch-name-with-dashes>` **inside this repo**. `.worktrees/` is gitignored; never create worktrees outside the project folder.
   ```
-  git worktree add ../wg-swiper-worktrees/feat-mobile-auth -b feat/mobile-auth main
+  git worktree add .worktrees/feat-mobile-auth -b feat/mobile-auth main
   ```
+- Tools run from the repo root (linters, test runners, file searches) must ignore `.worktrees/` so they don't pick up other branches' copies.
 - Commits: small, focused, Conventional Commits (`feat(auth): add Apple sign-in`). Commit often, never lump unrelated changes. Never skip hooks, never force-push `main`.
-- Merge into `main` with a PR (`gh pr create`) and squash or rebase merge; rebase on `main` first and resolve conflicts in the branch. Delete branch and remove worktree after merge (`git worktree remove`).
+- Merge into `main` with a PR (`gh pr create`) and squash or rebase merge; rebase on `main` first and resolve conflicts in the branch. Delete the branch (local and remote) after merge.
+- **Delete a worktree as soon as it can be deleted**: its branch is merged or its PR closed, `git status` in it is clean, every commit is pushed, and no agent or review is still using it. Then `git worktree remove .worktrees/<name>` and `git worktree prune`. Stop any local stack started from it first. Never `--force`-remove a worktree with uncommitted work. On Windows, if removal fails with "Filename too long" (deep `node_modules`), and **only for a path under `.worktrees/`**, first re-check that `git -C <path> status --porcelain` and `git -C <path> log @{u}..` both print nothing, then delete the folder with `node -e "require('fs').rmSync('<path>',{recursive:true,force:true})"` and run `git worktree prune`. This bypasses git's safety checks, so never use it on any other path.
 - Never commit secrets, `.env*` (except `.env.example`), service-role keys, or generated build output.
+- If a secret is ever committed or pushed, **rotate it immediately**; a removal commit is not enough (the repo is public and history is cached).
 - Public repo: assume everything committed is world-readable.
 
 ## Parallel work protocol
 When the user says "work on X" / names tasks:
 1. Pick (or confirm) **two tasks that do not depend on each other** and touch **different files/folders** (see work packages in `docs/PLAN.md`). If they conflict or depend on each other, say so and propose a different pairing.
-2. Spawn **2 agents**, each with `isolation: "worktree"` on its own branch. Give each a self-contained prompt: goal, branch name, allowed folders, acceptance criteria, and these rules.
+2. Spawn **2 agents**, each with `isolation: "worktree"` on its own branch. Whatever creates the worktree, it must end up inside this repo and gitignored (`.worktrees/<branch-name-with-dashes>`); if the agent tool puts it elsewhere, create the worktree yourself at that path and hand the agent its path instead. Give each a self-contained prompt: goal, branch name, allowed folders, acceptance criteria, and these rules.
 3. Agents work only inside their own worktree and allowed folders. They must not edit shared root files (root `package.json`, CI, navigation root, `CLAUDE.md`) unless the task is explicitly about them. If they need such a change, report it instead.
 4. Each agent finishes with: lint + typecheck + tests green, committed, pushed, PR opened against `main`.
 5. **Security gate (mandatory):** a task is NOT finished until a separate **security specialist agent** has reviewed the task's diff and explicitly reported it **safe**. See "Security review gate" below. No safe verdict = no merge.
@@ -35,7 +38,7 @@ When the user says "work on X" / names tasks:
 - Agents are a team. `.agents/` (see `.agents/README.md`) is the shared memory: `features/`, `changes/`, `fixes/`, `guides/`, `decisions/`, indexed in `.agents/INDEX.md`.
 - **Start of every task:** read `.agents/INDEX.md` and the entries for your area; check `gh pr list` for overlapping work. Reuse, don't rebuild. Overlap or conflict → stop and tell the orchestrator.
 - **End of every task:** commit one entry (`.agents/<type>/YYYY-MM-DD-<branch-slug>.md`, from `.agents/templates/entry.md`) on your branch, covering what was built and where, how to use it, decisions, contracts others depend on, and what is unverified or not done.
-- Task branches never edit `INDEX.md`; the orchestrator adds the index line when merging. The entry is reviewed in the security gate (no secrets).
+- Task branches never edit `INDEX.md`; after merging, the orchestrator adds the index lines in its own reviewed `docs/…` PR (link lines only, never a direct commit to `main`). The entry is reviewed in the security gate (no secrets).
 - Every agent prompt the orchestrator writes must include these two rules and tell agents who their teammates are, what folders they own, and what they must not touch.
 
 ## Security review gate
@@ -48,7 +51,7 @@ When the user says "work on X" / names tasks:
 - The orchestrator must not merge, and must not report a task as done to the user, without a SAFE verdict for the current head commit.
 
 ## Supabase workflow
-- Start local stack: `supabase start` (Docker must be running). Reset with seed: `supabase db reset`.
+- Start local stack (Docker must be running) on the loopback-only network by default, because plain `supabase start` binds to `0.0.0.0` and the local MCP has no auth: see `docs/local-dev.md` ("Loopback-only network"). Reset with seed: `supabase db reset`.
 - Create migration: `supabase migration new <name>`; keep migrations small, idempotent-safe, and forward-only.
 - After schema changes: `supabase gen types typescript --local > packages/shared/db-types.ts`.
 - **Every table has RLS enabled** with explicit policies. Match creation, deletion of accounts, and other privileged actions go through `security definer` functions with `set search_path = ''`.
