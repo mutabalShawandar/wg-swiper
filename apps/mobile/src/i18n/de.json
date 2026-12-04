@@ -1,5 +1,7 @@
 {
-  "common": { "comingSoon": "Demnächst verfügbar" },
+  "common": {
+    "comingSoon": "Demnächst verfügbar"
+  },
   "tabs": {
     "discover": "Entdecken",
     "matches": "Matches",
@@ -7,5 +9,61 @@
     "profile": "Profil",
     "settings": "Einstellungen"
   },
-  "auth": { "title": "Anmelden" }
+  "auth": {
+    "title": "Anmelden"
+  },
+  "discover": {
+    "loading": "Vorschläge werden geladen …",
+    "error": {
+      "title": "Vorschläge konnten nicht geladen werden.",
+      "retry": "Erneut versuchen"
+    },
+    "empty": {
+      "title": "Das wars fürs Erste",
+      "body": "Du hast alle Vorschläge gesehen. Schau später wieder vorbei.",
+      "restart": "Von vorn beginnen"
+    },
+    "actions": {
+      "like": "Gefällt mir",
+      "pass": "Weiter",
+      "likeLabel": "{{name}} liken",
+      "passLabel": "{{name}} überspringen",
+      "swipeHint": "Nach rechts wischen zum Liken, nach links zum Überspringen."
+    },
+    "hint": {
+      "like": "GEFÄLLT MIR",
+      "pass": "WEITER"
+    },
+    "card": {
+      "kindSeeker": "Sucht ein Zimmer",
+      "kindListing": "WG-Zimmer",
+      "place": "{{district}}, {{city}}",
+      "budget": "Budget bis {{amount}} € warm",
+      "moveIn": "Einzug ab {{date}}",
+      "rentWarm": "{{amount}} € warm",
+      "rentCold": "{{amount}} € kalt",
+      "roomSize": "{{size}} m²",
+      "wgSize": "{{count}}er-WG",
+      "availableFrom": "Frei ab {{date}}",
+      "photoSeeker": "Profilfoto von {{name}}",
+      "photoListing": "Foto des Zimmers: {{title}}"
+    },
+    "wgType": {
+      "student": "Studenten-WG",
+      "professional": "Berufstätigen-WG",
+      "mixed": "Gemischte WG",
+      "purpose": "Zweck-WG"
+    },
+    "tags": {
+      "nonSmoker": "Nichtraucher*in",
+      "smoker": "Raucher*in",
+      "pets": "Haustiere",
+      "tidy": "Ordentlich",
+      "nightOwl": "Nachteule",
+      "earlyBird": "Frühaufsteher*in",
+      "cookingTogether": "Gemeinsam kochen",
+      "quiet": "Ruhig",
+      "social": "Gesellig"
+    }
+  }
 }
