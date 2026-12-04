@@ -6,7 +6,7 @@ Public repo: no secrets, keys, personal data or customer details here.
 **Last updated:** 2026-12-04
 
 ## Where we are
-- **Phase:** 0 (Foundation) done except CI (#9); Phase 1 pair **P1 done**. Next: pair **P2**.
+- **Phase:** 0 (Foundation) done except CI (#9); Phase 1 pair **P1 done**; pair **P2 in progress**.
 - **Milestone:** M0 reached except CI. M1 (sign in, profile, photos) is next, via P2 and P3.
 
 ## Done (on `main`)
@@ -26,16 +26,17 @@ Checks on `main` after P1: DB 161/161 pgTAP, `db lint` clean; mobile lint, typec
 ## In progress
 | Task | Issue | Branch / worktree | Status |
 |---|---|---|---|
-| Progress + index update after P1 | – | `docs/progress-p1` in `.worktrees/docs-progress-p1` | This PR |
+| P2 mobile auth: email + Apple + Google, session guard, gesture root view | #18 | `feat/mobile-auth` in `.worktrees/feat-mobile-auth` | Agent started 2026-12-04 |
+| P2 DB: swipes, matches, discovery feed, blocks, reports (follows #15) | #19 | `feat/db-swipes-matches` in `.worktrees/feat-db-swipes-matches` | Agent started 2026-12-04 |
+| Progress update for P2 | – | `docs/progress-p2` in `.worktrees/docs-progress-p2` | Open until P2 merges |
 
 ## Next steps
-1. **P2 pair** (`docs/PLAN.md` section 5): mobile auth (supabase client, email + Apple + Google sign-in, session guard) and DB swipes/matches trigger/discovery RPC/blocks/reports + pgTAP. Discovery must follow #15 (never return exact location).
+1. Finish **P2** (#18, #19): security review, merge one at a time, checks on `main`, cleanup. Then **P3**: onboarding + profile edit + photo upload, and storage buckets/policies + seed data (follows #15).
 2. Small follow-ups that fit between pairs:
    - #7 loopback by default: `db:start`, `db:reset`, `db:test` and `db lint` all need `--network-id local-network`; docs wording; IPv6 `::` listening on Windows
    - #16 critical/high `npm audit` advisories in `apps/mobile` (`cross-spawn`, `ws`)
    - #8 least-privilege `.mcp.json` (WP 0.4)
    - #9 CI for mobile and DB checks (rest of WP 0.1)
-   - Add a gesture root view in `apps/mobile/app/_layout.tsx` (`SwipeDeck` wraps itself in one for now)
 3. Later requirements already tracked: #15 (discovery location privacy, storage path layout and cleanup, listing cap, privacy policy and store labels).
 
 ## Blockers / watch out
