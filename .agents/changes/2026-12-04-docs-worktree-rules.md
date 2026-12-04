@@ -2,7 +2,7 @@
 title: Worktrees inside the repo, cleanup rule, review follow-ups
 type: change
 branch: docs/worktree-rules
-pr: <set after PR is opened>
+pr: https://github.com/mutabalShawandar/wg-swiper/pull/5
 status: done
 date: 2026-12-04
 security: pending
