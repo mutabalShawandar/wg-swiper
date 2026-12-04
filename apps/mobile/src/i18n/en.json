@@ -1,5 +1,7 @@
 {
-  "common": { "comingSoon": "Coming soon" },
+  "common": {
+    "comingSoon": "Coming soon"
+  },
   "tabs": {
     "discover": "Discover",
     "matches": "Matches",
@@ -7,5 +9,61 @@
     "profile": "Profile",
     "settings": "Settings"
   },
-  "auth": { "title": "Sign in" }
+  "auth": {
+    "title": "Sign in"
+  },
+  "discover": {
+    "loading": "Loading suggestions …",
+    "error": {
+      "title": "Suggestions could not be loaded.",
+      "retry": "Try again"
+    },
+    "empty": {
+      "title": "That is all for now",
+      "body": "You have seen every suggestion. Check back later.",
+      "restart": "Start over"
+    },
+    "actions": {
+      "like": "Like",
+      "pass": "Pass",
+      "likeLabel": "Like {{name}}",
+      "passLabel": "Pass on {{name}}",
+      "swipeHint": "Swipe right to like, left to pass."
+    },
+    "hint": {
+      "like": "LIKE",
+      "pass": "PASS"
+    },
+    "card": {
+      "kindSeeker": "Looking for a room",
+      "kindListing": "Room in a flatshare",
+      "place": "{{district}}, {{city}}",
+      "budget": "Budget up to €{{amount}} incl. bills",
+      "moveIn": "Move-in from {{date}}",
+      "rentWarm": "€{{amount}} incl. bills",
+      "rentCold": "€{{amount}} excl. bills",
+      "roomSize": "{{size}} m²",
+      "wgSize": "{{count}}-person flatshare",
+      "availableFrom": "Available from {{date}}",
+      "photoSeeker": "Profile photo of {{name}}",
+      "photoListing": "Photo of the room: {{title}}"
+    },
+    "wgType": {
+      "student": "Student flatshare",
+      "professional": "Professionals flatshare",
+      "mixed": "Mixed flatshare",
+      "purpose": "Practical flatshare"
+    },
+    "tags": {
+      "nonSmoker": "Non-smoker",
+      "smoker": "Smoker",
+      "pets": "Pets",
+      "tidy": "Tidy",
+      "nightOwl": "Night owl",
+      "earlyBird": "Early bird",
+      "cookingTogether": "Cooking together",
+      "quiet": "Quiet",
+      "social": "Social"
+    }
+  }
 }
