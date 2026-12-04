@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(20);
+select plan(21);
 
 select ok((select relrowsecurity from pg_class where oid = 'public.lifestyle_tags'::regclass), 'RLS enabled on lifestyle_tags');
 select ok((select relrowsecurity from pg_class where oid = 'public.profile_tags'::regclass), 'RLS enabled on profile_tags');
@@ -36,6 +36,10 @@ select is((select count(*)::int from public.profile_tags), 0, 'own tag removed')
 
 reset role;
 select is((select count(*)::int from public.profile_tags where profile_id = '00000000-0000-0000-0000-00000000000b'), 1, 'A could not delete B''s tag');
+
+-- Retiring a catalog tag removes it from profiles (FK cascade).
+delete from public.lifestyle_tags where slug = 'smoker';
+select is((select count(*)::int from public.profile_tags where tag_slug = 'smoker'), 0, 'deleting a catalog tag cascades to profile_tags');
 
 set local role anon;
 select throws_ok($$select * from public.lifestyle_tags$$, '42501', null, 'anon cannot read the catalog');
