@@ -38,7 +38,7 @@ When the user says "work on X" / names tasks:
 - Agents are a team. `.agents/` (see `.agents/README.md`) is the shared memory: `features/`, `changes/`, `fixes/`, `guides/`, `decisions/`, indexed in `.agents/INDEX.md`.
 - **Start of every task:** read `.agents/INDEX.md` and the entries for your area; check `gh pr list` for overlapping work. Reuse, don't rebuild. Overlap or conflict → stop and tell the orchestrator.
 - **End of every task:** commit one entry (`.agents/<type>/YYYY-MM-DD-<branch-slug>.md`, from `.agents/templates/entry.md`) on your branch, covering what was built and where, how to use it, decisions, contracts others depend on, and what is unverified or not done.
-- Task branches never edit `INDEX.md`; the orchestrator adds the index line when merging. The entry is reviewed in the security gate (no secrets).
+- Task branches never edit `INDEX.md`; after merging, the orchestrator adds the index lines in its own reviewed `docs/…` PR (link lines only, never a direct commit to `main`). The entry is reviewed in the security gate (no secrets).
 - Every agent prompt the orchestrator writes must include these two rules and tell agents who their teammates are, what folders they own, and what they must not touch.
 
 ## Security review gate
