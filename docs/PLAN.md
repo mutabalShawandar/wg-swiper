@@ -71,6 +71,7 @@ Ref: https://supabase.com/docs/guides/local-development and https://supabase.com
 ```
 wg-swiper/
 ├─ CLAUDE.md
+├─ .worktrees/          # git worktrees, one per task branch (gitignored)
 ├─ docs/                 # PLAN.md, decisions (ADR), API/db notes
 ├─ apps/
 │  └─ mobile/            # Expo app
