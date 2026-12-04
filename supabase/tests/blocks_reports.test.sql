@@ -61,19 +61,22 @@ select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000
 select is((select count(*)::int from public.blocks), 0, 'blocked user cannot see the block');
 select is((select count(*)::int from public.get_matches()), 0, 'match ended for the other side too');
 
--- Block both ways for swiping: b2 blocks a2
+-- b2 blocks a2: the blocker gets P0002; the blocked side sees normal
+-- "no like-back" responses (detailed in swipe_block_privacy.test.sql)
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000b2","role":"authenticated"}', true);
 select lives_ok($$select public.block('00000000-0000-0000-0000-0000000000a2')$$, 'b2 blocks a2');
 select throws_ok($$select * from public.swipe('00000000-0000-0000-0000-0000000000a2', 'like')$$, 'P0002', null, 'blocker cannot swipe the blocked user');
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000a2","role":"authenticated"}', true);
-select throws_ok($$select * from public.swipe('00000000-0000-0000-0000-0000000000b2', 'like')$$, 'P0002', null, 'blocked user cannot swipe the blocker');
+select results_eq($$select matched, match_id from public.swipe('00000000-0000-0000-0000-0000000000b2', 'like')$$,
+  $$values (false, null::uuid)$$, 'blocked user''s like is recorded like any unanswered like');
 select lives_ok($$select public.unblock('00000000-0000-0000-0000-0000000000b2')$$, 'unblocking a block you did not create is a no-op');
-select throws_ok($$select * from public.swipe('00000000-0000-0000-0000-0000000000b2', 'like')$$, 'P0002', null, 'other side''s block still applies');
+select throws_ok($$select * from public.swipe('00000000-0000-0000-0000-0000000000b2', 'like')$$, '23505', null, 'repeat like gives the normal 23505');
 
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000b2","role":"authenticated"}', true);
 select lives_ok($$select public.unblock('00000000-0000-0000-0000-0000000000a2')$$, 'b2 unblocks a2');
 select is((select count(*)::int from public.blocks), 0, 'block removed');
-select results_eq($$select matched from public.swipe('00000000-0000-0000-0000-0000000000a2', 'like')$$, $$values (false)$$, 'swiping works again after unblock');
+select results_eq($$select matched from public.swipe('00000000-0000-0000-0000-0000000000a2', 'like')$$, $$values (true)$$,
+  'after unblock, the former blocker liking back of their own accord matches');
 select throws_ok($$select public.unblock(null)$$, '22004', null, 'unblock target required');
 
 -- Reports

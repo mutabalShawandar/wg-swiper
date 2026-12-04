@@ -46,9 +46,15 @@ revoke all on function private.apply_block(uuid, uuid) from public, anon, authen
 -- swipe(): see docs/api.md for the error contract.
 -- Re-swipe rule: a pass can later become a like (e.g. "undo"), a like is
 -- final, and any other repeat fails with 23505.
--- Every reason the target can't be swiped (unknown, not onboarded, same role,
--- blocked either way) gives the same P0002 error, so the caller can't tell
--- whether somebody blocked them.
+-- P0002 only for targets the caller may know are gone or off-limits:
+-- unknown, not onboarded, same role, blocked BY the caller, or any match
+-- (active or ended) with the caller.
+-- If the TARGET blocked the caller, the swipe is recorded with the normal
+-- rules (same 23505 cases) but never matches and returns (false, null), so
+-- it looks exactly like "they never liked you back" and the block can't be
+-- detected. After an unblock nothing is restored: a like the blocker gave
+-- before blocking stays final (no match), so the pair only matches if the
+-- former blocker had not swiped yet and now likes back of their own accord.
 create function private.swipe(p_target uuid, p_direction public.swipe_direction)
 returns table (matched boolean, match_id uuid)
 language plpgsql
@@ -87,8 +93,7 @@ begin
      )
      or exists (
        select 1 from public.blocks b
-        where (b.blocker_id = v_uid and b.blocked_id = p_target)
-           or (b.blocker_id = p_target and b.blocked_id = v_uid)
+        where b.blocker_id = v_uid and b.blocked_id = p_target
      )
      or exists (
        select 1 from public.matches m
@@ -113,9 +118,14 @@ begin
     raise exception 'already swiped' using errcode = '23505';
   end if;
 
-  if p_direction = 'like' and exists (
+  if p_direction = 'like'
+     and exists (
        select 1 from public.swipes s
         where s.swiper_id = p_target and s.target_id = v_uid and s.direction = 'like'
+     )
+     and not exists (
+       select 1 from public.blocks b
+        where b.blocker_id = p_target and b.blocked_id = v_uid
      )
   then
     insert into public.matches (user_a, user_b)
