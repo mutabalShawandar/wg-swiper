@@ -23,7 +23,7 @@ Public repo: no secrets, keys, personal data or customer details here.
 | #21 | P2 auth: email sign-in/up/out + reset request, Apple (native iOS) and Google via PKCE, sign-in tokens in chunked SecureStore (this device only, no backup), `Stack.Protected` guard (signed out → sign-in, not onboarded → onboarding placeholder, else tabs), 18+ and consent checkboxes at sign-up, gesture root view; 3 security reviews (closes #18) |
 | #13 | P1 UI: design system (`src/ui`), Discover swipe deck with like/pass buttons and mock data, reanimated 4.7.1 (closes #11) |
 
-Checks on `main` after P1: DB 161/161 pgTAP, `db lint` clean; mobile lint, typecheck and Jest (21/21) pass.
+Checks on `main` after P2: DB 342/342 pgTAP, `db lint` clean, auth settings loaded (email on, Apple/Google off locally); mobile lint, typecheck and Jest (57/57) pass.
 
 ## In progress
 | Task | Issue | Branch / worktree | Status |
