@@ -36,5 +36,4 @@ Public repo: no secrets, keys, personal data or customer details here.
 ## Blockers / watch out
 - `npx supabase db reset` without `--network-id local-network` splits the local stack (auth/realtime crash, MCP advisors fail). See #7.
 - If `supabase start` fails with "all predefined address pools have been fully subnetted", Docker has too many networks; ask before pruning (other projects use them).
-- Docker disk usage on the dev machine is high (~270 GB); cleanup not done, ask first.
 - The local untracked `.mcp.json` is not least-privilege; don't commit it or point it at prod (#8).
