@@ -34,6 +34,40 @@ export type Database = {
   };
   public: {
     Tables: {
+      blocks: {
+        Row: {
+          blocked_id: string;
+          blocker_id: string;
+          created_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          blocked_id: string;
+          blocker_id: string;
+          created_at?: string;
+        };
+        Update: {
+          blocked_id?: string;
+          blocker_id?: string;
+          created_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "blocks_blocked_id_fkey";
+            columns: ["blocked_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "blocks_blocker_id_fkey";
+            columns: ["blocker_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       lifestyle_tags: {
         Row: {
           category: string;
@@ -167,6 +201,46 @@ export type Database = {
           },
         ];
       };
+      matches: {
+        Row: {
+          created_at: string;
+          id: string;
+          unmatched_at: string | null;
+          user_a: string;
+          user_b: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          id?: string;
+          unmatched_at?: string | null;
+          user_a: string;
+          user_b: string;
+        };
+        Update: {
+          created_at?: string;
+          id?: string;
+          unmatched_at?: string | null;
+          user_a?: string;
+          user_b?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "matches_user_a_fkey";
+            columns: ["user_a"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "matches_user_b_fkey";
+            columns: ["user_b"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       profile_photos: {
         Row: {
           created_at: string;
@@ -271,6 +345,49 @@ export type Database = {
         };
         Relationships: [];
       };
+      reports: {
+        Row: {
+          created_at: string;
+          details: string | null;
+          id: string;
+          reason: Database["public"]["Enums"]["report_reason"];
+          reported_id: string;
+          reporter_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          details?: string | null;
+          id?: string;
+          reason: Database["public"]["Enums"]["report_reason"];
+          reported_id: string;
+          reporter_id: string;
+        };
+        Update: {
+          created_at?: string;
+          details?: string | null;
+          id?: string;
+          reason?: Database["public"]["Enums"]["report_reason"];
+          reported_id?: string;
+          reporter_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "reports_reported_id_fkey";
+            columns: ["reported_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "reports_reporter_id_fkey";
+            columns: ["reporter_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       seeker_prefs: {
         Row: {
           budget_max: number;
@@ -325,14 +442,88 @@ export type Database = {
           },
         ];
       };
+      swipes: {
+        Row: {
+          created_at: string;
+          direction: Database["public"]["Enums"]["swipe_direction"];
+          swiper_id: string;
+          target_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          direction: Database["public"]["Enums"]["swipe_direction"];
+          swiper_id: string;
+          target_id: string;
+        };
+        Update: {
+          created_at?: string;
+          direction?: Database["public"]["Enums"]["swipe_direction"];
+          swiper_id?: string;
+          target_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "swipes_swiper_id_fkey";
+            columns: ["swiper_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "swipes_target_id_fkey";
+            columns: ["target_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
     };
     Views: {
       [_ in never]: never;
     };
     Functions: {
+      block: { Args: { p_target: string }; Returns: undefined };
       complete_onboarding: {
         Args: { p_role: Database["public"]["Enums"]["user_role"] };
         Returns: undefined;
+      };
+      get_discovery_feed: {
+        Args: { p_cursor?: string; p_limit?: number };
+        Returns: {
+          age: number;
+          bio: string;
+          budget_max: number;
+          budget_min: number;
+          city: string;
+          cursor: string;
+          display_name: string;
+          distance_km: number;
+          district: string;
+          listings: Json;
+          move_in_from: string;
+          move_in_to: string;
+          photo_paths: string[];
+          plz: string;
+          profile_id: string;
+          role: Database["public"]["Enums"]["user_role"];
+          tag_slugs: string[];
+        }[];
+      };
+      get_matches: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          age: number;
+          bio: string;
+          display_name: string;
+          match_id: string;
+          matched_at: string;
+          photo_paths: string[];
+          profile_id: string;
+          role: Database["public"]["Enums"]["user_role"];
+          tag_slugs: string[];
+        }[];
       };
       reorder_listing_photos: {
         Args: { p_listing_id: string; p_photo_ids: string[] };
@@ -342,8 +533,37 @@ export type Database = {
         Args: { p_photo_ids: string[] };
         Returns: undefined;
       };
+      report_user: {
+        Args: {
+          p_details?: string;
+          p_reason: Database["public"]["Enums"]["report_reason"];
+          p_target: string;
+        };
+        Returns: string;
+      };
+      swipe: {
+        Args: {
+          p_direction: Database["public"]["Enums"]["swipe_direction"];
+          p_target: string;
+        };
+        Returns: {
+          match_id: string;
+          matched: boolean;
+        }[];
+      };
+      unblock: { Args: { p_target: string }; Returns: undefined };
+      unmatch: { Args: { p_match: string }; Returns: undefined };
     };
     Enums: {
+      report_reason:
+        | "fake_profile"
+        | "inappropriate_content"
+        | "harassment"
+        | "spam"
+        | "scam"
+        | "underage"
+        | "other";
+      swipe_direction: "like" | "pass";
       user_role: "seeker" | "host";
       wg_type:
         | "zweck_wg"
@@ -481,6 +701,16 @@ export const Constants = {
   },
   public: {
     Enums: {
+      report_reason: [
+        "fake_profile",
+        "inappropriate_content",
+        "harassment",
+        "spam",
+        "scam",
+        "underage",
+        "other",
+      ],
+      swipe_direction: ["like", "pass"],
       user_role: ["seeker", "host"],
       wg_type: [
         "zweck_wg",

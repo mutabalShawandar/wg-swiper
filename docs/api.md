@@ -21,7 +21,7 @@ One row per auth user, created automatically by trigger `on_auth_user_created` (
 RLS (authenticated only; `anon` has no access): select and update own row only (`id = auth.uid()`). No client insert (the signup trigger creates the row) and no client delete. Column grants: clients may update only `display_name`, `birthdate`, `bio`, `locale`; anything else fails with `42501`. Never expose another user's birthdate; future public views must show age only.
 
 ## Conventions for all P1 tables
-- **RLS everywhere, owner-only.** No table below lets a user read another user's rows. `anon` has no access to anything. Cross-user reads (discovery) arrive in P2 as an RPC that returns city/district/PLZ and age only, never `location`, `birthdate` or email.
+- **RLS everywhere, owner-only.** No table below lets a user read another user's rows. `anon` has no access to anything. Cross-user reads go only through `get_discovery_feed` / `get_matches` (P2), which return city/district/PLZ, age and a coarse distance, never `location`, `birthdate` or email.
 - **Column grants.** `id`, owner columns (`host_id`, `profile_id`/`listing_id` on photos) after insert, and `created_at`/`updated_at` are not client-writable (`42501`). Owner columns default to `auth.uid()`, so clients can omit them on insert. `id` is server-generated: read it back with `.select()`.
 - **Role gate.** Writes to `seeker_prefs` need an onboarded `seeker`; inserts/updates on `listings` need an onboarded `host` (via `private.is_onboarded_as`). Not onboarded or wrong role → `42501` ("new row violates row-level security policy"). Role is locked at onboarding, so a host never owns seeker prefs.
 - **Errors.** `23514` check violation, `23505` duplicate, `23503` unknown FK (e.g. tag), `23502` missing required column, `22P02` invalid enum value, `42501` not allowed.
@@ -156,9 +156,141 @@ Same for one listing's photos; the caller must own the listing (another host's l
 await supabase.rpc('reorder_listing_photos', { p_listing_id: listingId, p_photo_ids: [cover, second] });
 ```
 
+## Swipes, matches, blocks, reports (P2)
+
+Decision record: `.agents/decisions/2026-12-04-discovery-cards.md`.
+
+**Write path.** None of these tables has a client insert/update/delete grant (`42501`). All writes go through the RPCs below (security definer in `private`, invoker wrappers in `public`, `authenticated` only). Reads are owner-scoped by RLS.
+
+### Enums
+- `swipe_direction`: `like` | `pass`
+- `report_reason`: `fake_profile` | `inappropriate_content` | `harassment` | `spam` | `scam` | `underage` | `other` (UI labels via i18n, e.g. `report.reason.<value>`)
+
+### `public.swipes`
+| Column | Type | Notes |
+|---|---|---|
+| swiper_id | uuid | FK profiles, cascade |
+| target_id | uuid | FK profiles, cascade |
+| direction | `swipe_direction` | |
+| created_at | timestamptz | first swipe time |
+PK `(swiper_id, target_id)`; CHECK no self-swipe. RLS: select **own swipes only** (`swiper_id = auth.uid()`). Nobody can see swipes made on them, so no one learns who passed on them.
+
+### `public.matches`
+| Column | Type | Notes |
+|---|---|---|
+| id | uuid PK | |
+| user_a / user_b | uuid | FK profiles, cascade; stored ordered (`user_a < user_b`), unique pair |
+| created_at | timestamptz | |
+| unmatched_at | timestamptz | null = active; set by `unmatch`, `block` or `report_user` |
+RLS: participants select their own matches (active and ended). Created **only** by `swipe` on a mutual like. A pair can match only once: after an unmatch both likes stay, so the pair never reappears or rematches. For the list screen use `get_matches()` (gives the other person's card); the table alone only has ids.
+
+### `public.blocks`
+| Column | Type | Notes |
+|---|---|---|
+| blocker_id / blocked_id | uuid | FK profiles, cascade; PK pair; no self-block |
+| created_at | timestamptz | |
+RLS: the blocker selects their own blocks; the blocked user never sees them. A block in either direction hides both users from each other's feed and ends any active match. The blocker's `swipe` on the blocked user fails with `P0002`; the blocked user's `swipe` on the blocker behaves exactly like a swipe on someone who never liked them back (recorded, normal `23505` rules, `matched = false`), so `swipe` responses never reveal a block. Blocking also turns the blocker's own like on the blocked user into a pass, so an unblock can't revive it. Known residual: if A has not swiped B yet, B disappearing from A's feed after B blocks A is observable. For a single account it looks the same as B deactivating a listing, changing prefs or deleting the account, but a second account with the same prefs could confirm it. Accepted, because the only alternative is keeping the blocker in the blocked user's feed. (Block list with names for settings: not built yet, needs an RPC in P5.)
+
+### `public.reports`
+| Column | Type | Notes |
+|---|---|---|
+| id | uuid PK | |
+| reporter_id / reported_id | uuid | FK profiles, cascade; no self-report |
+| reason | `report_reason` | |
+| details | text | optional, trimmed, 1-1000 chars (empty → null) |
+| created_at | timestamptz | |
+RLS: only the reporter can read their reports. **No moderator role yet**: moderation reads reports via the dashboard / service role until a moderator role exists. Reports are deleted with either account (cascade); revisit when moderation needs retention.
+
+### `swipe(p_target uuid, p_direction swipe_direction) returns table (matched boolean, match_id uuid)`
+Records a like or pass and creates the match on a mutual like (in the same transaction, serialised per pair so two simultaneous likes always match). PostgREST returns one row in an array.
+**Re-swipe rule:** a `pass` may later be upgraded to a `like` (e.g. an "undo" button); a `like` is final. Any other repeat fails with `23505`.
+**If the target blocked you:** the swipe is recorded with the same rules and errors but never creates a match (`matched = false`), indistinguishable from an unanswered like. Unblocking restores nothing: blocking turned the blocker's like into a pass, so the pair only matches if the former blocker actively likes again after unblocking (pass → like) and the other side likes them too.
+
+| Error | When |
+|---|---|
+| `42501` | not authenticated, or caller not onboarded |
+| `22004` | target or direction null |
+| `22023` | swiping yourself |
+| `P0002` | target not available: unknown, not onboarded, same role, **you** blocked them, or you already have (or had) a match with them |
+| `23505` | already swiped (repeat like, repeat pass, like → pass) |
+| `22P02` | invalid direction value |
+
+```ts
+const { data, error } = await supabase.rpc('swipe', { p_target: profileId, p_direction: 'like' });
+const { matched, match_id } = data![0];
+```
+
+### `unmatch(p_match uuid) returns void`
+Ends the match for both participants (sets `unmatched_at`). Idempotent for a participant. Final (no rematch).
+Errors: `42501` not authenticated; `P0002` unknown id, null, or caller is not a participant.
+
+### `block(p_target uuid) returns void` / `unblock(p_target uuid) returns void`
+`block`: any existing profile; idempotent; ends an active match. Errors: `42501`, `22004` null, `22023` self, `P0002` unknown profile.
+`unblock`: removes only the caller's own block (no-op otherwise); does not restore an ended match or a like (blocking turned the blocker's like into a pass). The blocker's swipe row stays, so the blocked user doesn't reappear in the former blocker's feed; the former blocker can reappear in the other user's feed if that user never swiped them. Errors: `42501`, `22004`.
+
+### `report_user(p_target uuid, p_reason report_reason, p_details text default null) returns uuid`
+Files a report and **always blocks** the reported user too (and ends any match). Works for non-onboarded users as well. Returns the report id.
+Errors: `42501`, `22004` target/reason null, `22023` self, `P0002` unknown profile, `23514` details > 1000 chars, `22P02` invalid reason.
+
+```ts
+await supabase.rpc('report_user', { p_target: profileId, p_reason: 'harassment', p_details: text });
+```
+
+### `get_discovery_feed(p_limit int default 20, p_cursor text default null)`
+The swipe stack for the caller. **One card per person** (swipes target profiles):
+- **Seeker** → host cards. A host appears if they are onboarded and have at least one active, unexpired listing that fits the seeker's `seeker_prefs`; the card carries up to 5 fitting listings (nearest first). Without saved prefs a seeker sees every host with an active listing (no filters, no distance).
+- **Host** → seeker cards. A seeker appears if they are onboarded, saved `seeker_prefs`, and those prefs fit at least one of the host's active listings. A host without an active listing gets an empty feed; seekers without prefs are not shown to hosts.
+- Excluded both ways: yourself, anyone you already swiped, blocks in either direction, and anyone you have (or had) a match with. Someone who passed on you is **not** hidden (that would leak their pass).
+
+**Fit rule** (`private.listing_fits_prefs`): listing active; available inside the move-in window (`available_from <= move_in_to` if set; `available_until` null or after `max(move_in_from, today)`); `rent_warm` between `budget_min` and `budget_max`; `wg_type` in `preferred_wg_types` (empty = any); location: within `radius_km` (coarse distance, see below) if the seeker set a search point, else same city (case-insensitive). `stay_months` is not used yet.
+
+Returns rows:
+| Column | Type | Host card (seeker caller) | Seeker card (host caller) |
+|---|---|---|---|
+| profile_id | uuid | host id (pass to `swipe`) | seeker id |
+| role | `user_role` | `host` | `seeker` |
+| display_name | text | ✓ | ✓ |
+| age | int | whole years, computed | ✓ |
+| bio | text \| null | ✓ | ✓ |
+| tag_slugs | text[] | sorted slugs | ✓ |
+| photo_paths | text[] | profile photos by position | ✓ |
+| city / district / plz | text \| null | of the nearest listing | `city` = search city; district/plz null |
+| distance_km | int \| null | to the nearest listing | from search point to the host's nearest fitting listing |
+| listings | jsonb \| null | array, see below | null |
+| budget_min / budget_max | int \| null | null | ✓ |
+| move_in_from / move_in_to | date \| null | null | ✓ |
+| cursor | text | pass the **last row's** cursor as `p_cursor` for the next page | |
+
+Generated types mark these columns non-null; treat the ones marked "| null" above as nullable (validate with zod).
+
+Listing entry (`listings[]`):
+```ts
+type DiscoveryListing = {
+  id: string; city: string; district: string | null; plz: string;
+  rent_cold: number; rent_warm: number; room_size: number; furnished: boolean;
+  available_from: string; available_until: string | null; // ISO dates
+  wg_size: number; wg_type: WgType; anmeldung: boolean; description: string | null;
+  distance_km: number | null; photo_paths: string[];
+};
+```
+
+**Paging.** Order: `distance_km` ascending (unknown last), then `profile_id`. Keyset cursor `"<sort>:<uuid>"` (treat as opaque). `p_limit` is clamped to 1..50 (null → 20). A malformed cursor → `22023`. Cards you swipe drop out, so re-fetching page 1 after swiping is also fine.
+
+**Privacy guarantees (#15).** Never returned: `location` points, `birthdate`, email, `host_id`, or any coordinates. `distance_km` is computed between points snapped to a ~2 km grid (0.03° lon × 0.02° lat, about 2.0 × 2.2 km in Germany) and rounded **up** to whole km with a minimum of 3 (show `3` as "< 3 km"). The caller can't pass a point or radius: the feed uses only their own stored prefs/listings. **Realistic precision:** someone who keeps moving their own search point and re-querying can find at most the ~2 × 2.2 km grid cell (about 4-5 km²) of a listing, never its position; in dense cities that is coarser than the district shown anyway, in rural areas it can narrow things to a village or a few streets. Rate limits on location changes and feed calls (P6) will make such probing slower. The same applies to a seeker's search point seen from the host side.
+
+Errors: `42501` not authenticated or not onboarded; `22023` invalid cursor.
+
+```ts
+const { data } = await supabase.rpc('get_discovery_feed', { p_limit: 20, p_cursor: last?.cursor ?? null });
+```
+
+### `get_matches() returns table (match_id uuid, matched_at timestamptz, profile_id uuid, role user_role, display_name text, age int, bio text, tag_slugs text[], photo_paths text[])`
+The caller's **active** matches, newest first, with the other person's card (same privacy rules; no location, distance, birthdate or email). Errors: `42501` not authenticated.
+
 ## Internal helpers (not callable over the API)
 - `private.is_onboarded_as(p_role user_role) returns boolean`: security definer, used in policies; true when the caller finished onboarding with that role.
 - `private.lock_birthdate_after_onboarding()`: trigger function, no grants.
 - `public.set_updated_at()`: trigger function; execute revoked from `public`, `anon`, `authenticated`.
+- P2, no grants at all (only the definer RPCs use them): `private.lock_pair(uuid, uuid)` (per-pair advisory lock), `private.apply_block(uuid, uuid)`, `private.coarse_distance_m(geography, geography)`, `private.distance_bucket_km(double precision)`, `private.listing_fits_prefs(listings, seeker_prefs)`, `private.is_hidden_pair(uuid, uuid)`, `private.age_years(date)`.
 
 Convention: privileged (security definer) code goes in schema `private`; `public` exposes only security invoker wrappers. This keeps the Supabase security advisor clean.
