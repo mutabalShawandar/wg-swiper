@@ -2,7 +2,7 @@
 title: PROGRESS.md and the "always save progress" rule
 type: change
 branch: docs/progress-file
-pr: <set after PR is opened>
+pr: https://github.com/mutabalShawandar/wg-swiper/pull/12
 status: done
 date: 2026-12-04
 security: pending

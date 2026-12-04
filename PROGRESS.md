@@ -23,7 +23,7 @@ Public repo: no secrets, keys, personal data or customer details here.
 |---|---|---|---|
 | P1 DB: profiles, prefs, listings, tags schema + RLS + pgTAP (includes #6) | #10, #6 | `feat/db-profiles` in `.worktrees/feat-db-profiles` | Migrations and tests written, not committed yet; agent resumed after a session stop |
 | P1 UI: design system + swipe card with mock data | #11 | `feat/ui-kit-swipe-card` in `.worktrees/feat-ui-kit-swipe-card` | Components and tests written, not committed yet; agent resumed after a session stop |
-| `PROGRESS.md` rule | – | `docs/progress-file` in `.worktrees/docs-progress-file` | This PR |
+| `PROGRESS.md` rule | PR #12 | `docs/progress-file` in `.worktrees/docs-progress-file` | This PR |
 
 ## Next steps
 1. Finish P1: both PRs pushed, independent security review SAFE, merge one at a time, run checks on `main`, delete worktrees, add `INDEX.md` lines.
