@@ -34,7 +34,12 @@ export function TextField({ label, error, testID, ...rest }: TextFieldProps) {
         {...rest}
       />
       {error ? (
-        <Text variant="caption" color="primary" accessibilityLiveRegion="polite" accessibilityRole="alert">
+        <Text
+          variant="caption"
+          color="primary"
+          accessibilityLiveRegion="polite"
+          accessibilityRole="alert"
+        >
           {error}
         </Text>
       ) : null}

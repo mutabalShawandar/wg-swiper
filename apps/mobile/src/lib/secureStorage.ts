@@ -52,7 +52,8 @@ export function createChunkedSecureStorage(store: Store = SecureStore) {
       const base = safeKey(key);
       await removeChunks(base);
       const chunks: string[] = [];
-      for (let i = 0; i < value.length; i += CHUNK_SIZE) chunks.push(value.slice(i, i + CHUNK_SIZE));
+      for (let i = 0; i < value.length; i += CHUNK_SIZE)
+        chunks.push(value.slice(i, i + CHUNK_SIZE));
       await Promise.all(chunks.map((c, i) => store.setItemAsync(`${base}.${i}`, c, OPTIONS)));
       // Count last: a reader never sees a count whose chunks are not written yet.
       await store.setItemAsync(`${base}.n`, String(chunks.length), OPTIONS);
