@@ -2,7 +2,7 @@
 title: Mobile auth (email, Apple, Google) with session guard
 type: feature
 branch: feat/mobile-auth
-pr: <pending>
+pr: https://github.com/mutabalShawandar/wg-swiper/pull/21
 status: done
 date: 2026-12-04
 security: pending
