@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(50);
+select plan(51);
 
 -- Schema
 select ok((select relrowsecurity from pg_class where oid = 'public.blocks'::regclass), 'RLS enabled on blocks');
@@ -100,7 +100,15 @@ select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000
 select lives_ok($$select public.report_user('00000000-0000-0000-0000-0000000000b1', 'harassment', 'x')$$, 'non-onboarded user can report');
 select is((select count(*)::int from public.reports), 1, 'and sees only their own report');
 
+-- Account deletion cascades through every table that references the profile
 reset role;
+delete from auth.users where id = '00000000-0000-0000-0000-0000000000b2';
+select is((select count(*)::int from public.swipes where '00000000-0000-0000-0000-0000000000b2' in (swiper_id, target_id))
+         + (select count(*)::int from public.matches where '00000000-0000-0000-0000-0000000000b2' in (user_a, user_b))
+         + (select count(*)::int from public.blocks where '00000000-0000-0000-0000-0000000000b2' in (blocker_id, blocked_id))
+         + (select count(*)::int from public.reports where '00000000-0000-0000-0000-0000000000b2' in (reporter_id, reported_id)),
+  0, 'deleting an account removes its swipes, matches, blocks and reports');
+
 set local role anon;
 select throws_ok($$select * from public.blocks$$, '42501', null, 'anon cannot read blocks');
 select throws_ok($$select * from public.reports$$, '42501', null, 'anon cannot read reports');
