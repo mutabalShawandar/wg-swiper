@@ -22,7 +22,7 @@ git worktree add .worktrees/feat-x -b feat/x main
 # after merge:
 git worktree remove .worktrees/feat-x && git worktree prune && git branch -D feat/x
 ```
-Windows "Filename too long" on removal: `node -e "require('fs').rmSync('<path>',{recursive:true,force:true})"`, then `git worktree prune`.
+Windows "Filename too long" on removal: only for a path under `.worktrees/`, after re-checking it is clean and pushed, delete it with Node's `fs.rmSync` (exact command in `CLAUDE.md`), then `git worktree prune`.
 
 ## Decisions and why
 - Worktrees inside the repo keep each project self-contained; `.gitignore` keeps them out of commits.
@@ -33,6 +33,8 @@ Windows "Filename too long" on removal: `node -e "require('fs').rmSync('<path>',
 - Privileged DB functions live in schema `private` (see `docs/api.md`).
 
 ## Not done / known gaps / unverified
+- Root `package.json` `db:start` still runs plain `supabase start` (binds `0.0.0.0`); switching it to the loopback network needs a cross-platform script, left for a follow-up.
+- Whoever adds `.easignore` (it replaces `.gitignore` for EAS uploads), npm workspaces or Metro `watchFolders` must exclude `.worktrees/`.
 - Root-level tool configs don't exist yet; whoever adds a root ESLint/Jest/TS config must exclude `.worktrees/`.
 - The project `.mcp.json` in the working copy is still untracked and not least-privilege; WP 0.4 should replace it per `docs/PLAN.md`.
 - Follow-ups from PR #3's review not done here (need a migration): lock `birthdate` after onboarding or change it via RPC; revoke PUBLIC execute on `public.set_updated_at`.

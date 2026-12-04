@@ -19,7 +19,7 @@ Tinder-style app for shared flats (WG) in Germany: seekers and hosts swipe, mutu
 - Tools run from the repo root (linters, test runners, file searches) must ignore `.worktrees/` so they don't pick up other branches' copies.
 - Commits: small, focused, Conventional Commits (`feat(auth): add Apple sign-in`). Commit often, never lump unrelated changes. Never skip hooks, never force-push `main`.
 - Merge into `main` with a PR (`gh pr create`) and squash or rebase merge; rebase on `main` first and resolve conflicts in the branch. Delete the branch (local and remote) after merge.
-- **Delete a worktree as soon as it can be deleted**: its branch is merged or its PR closed, `git status` in it is clean, every commit is pushed, and no agent or review is still using it. Then `git worktree remove .worktrees/<name>` and `git worktree prune`. Stop any local stack started from it first. Never `--force`-remove a worktree with uncommitted work. On Windows, if removal fails with "Filename too long" (deep `node_modules`), delete the folder with `node -e "require('fs').rmSync('<path>',{recursive:true,force:true})"`, then `git worktree prune`.
+- **Delete a worktree as soon as it can be deleted**: its branch is merged or its PR closed, `git status` in it is clean, every commit is pushed, and no agent or review is still using it. Then `git worktree remove .worktrees/<name>` and `git worktree prune`. Stop any local stack started from it first. Never `--force`-remove a worktree with uncommitted work. On Windows, if removal fails with "Filename too long" (deep `node_modules`), and **only for a path under `.worktrees/`**, first re-check that `git -C <path> status --porcelain` and `git -C <path> log @{u}..` both print nothing, then delete the folder with `node -e "require('fs').rmSync('<path>',{recursive:true,force:true})"` and run `git worktree prune`. This bypasses git's safety checks, so never use it on any other path.
 - Never commit secrets, `.env*` (except `.env.example`), service-role keys, or generated build output.
 - If a secret is ever committed or pushed, **rotate it immediately**; a removal commit is not enough (the repo is public and history is cached).
 - Public repo: assume everything committed is world-readable.
@@ -51,7 +51,7 @@ When the user says "work on X" / names tasks:
 - The orchestrator must not merge, and must not report a task as done to the user, without a SAFE verdict for the current head commit.
 
 ## Supabase workflow
-- Start local stack: `supabase start` (Docker must be running). Reset with seed: `supabase db reset`.
+- Start local stack (Docker must be running) on the loopback-only network by default, because plain `supabase start` binds to `0.0.0.0` and the local MCP has no auth: see `docs/local-dev.md` ("Loopback-only network"). Reset with seed: `supabase db reset`.
 - Create migration: `supabase migration new <name>`; keep migrations small, idempotent-safe, and forward-only.
 - After schema changes: `supabase gen types typescript --local > packages/shared/db-types.ts`.
 - **Every table has RLS enabled** with explicit policies. Match creation, deletion of accounts, and other privileged actions go through `security definer` functions with `set search_path = ''`.
