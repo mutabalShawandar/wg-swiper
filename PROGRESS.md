@@ -19,6 +19,7 @@ Public repo: no secrets, keys, personal data or customer details here.
 | #5 | Worktrees in gitignored `.worktrees/`, cleanup rule, review follow-ups |
 | #12 | `PROGRESS.md`, push WIP early with explicit staging, containers only from the main checkout |
 | #14 | P1 DB: `lifestyle_tags`, `profile_tags`, `profile_photos`, `seeker_prefs`, `listings`, `listing_photos`, `wg_type`, photo reorder RPCs, birthdate lock (#6); 161 pgTAP tests (closes #10, #6) |
+| #20 | P2 DB: `swipes`, `matches`, `blocks`, `reports`; RPCs `swipe`, `unmatch`, `block`, `unblock`, `report_user`, `get_discovery_feed`, `get_matches`; one card per person; blocks can't be detected through swipe responses; ~2 km location grid, distances "< 3 km" minimum; 342 pgTAP tests; 3 security reviews (closes #19) |
 | #13 | P1 UI: design system (`src/ui`), Discover swipe deck with like/pass buttons and mock data, reanimated 4.7.1 (closes #11) |
 
 Checks on `main` after P1: DB 161/161 pgTAP, `db lint` clean; mobile lint, typecheck and Jest (21/21) pass.
@@ -27,7 +28,6 @@ Checks on `main` after P1: DB 161/161 pgTAP, `db lint` clean; mobile lint, typec
 | Task | Issue | Branch / worktree | Status |
 |---|---|---|---|
 | P2 mobile auth: email + Apple + Google, session guard, gesture root view | #18 | `feat/mobile-auth` in `.worktrees/feat-mobile-auth` | Agent started 2026-12-04 |
-| P2 DB: swipes, matches, discovery feed, blocks, reports (follows #15) | #19 | `feat/db-swipes-matches` in `.worktrees/feat-db-swipes-matches` | Agent started 2026-12-04 |
 | Progress update for P2 | – | `docs/progress-p2` in `.worktrees/docs-progress-p2` | Open until P2 merges |
 
 ## Next steps
