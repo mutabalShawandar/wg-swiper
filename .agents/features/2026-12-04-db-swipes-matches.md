@@ -20,7 +20,7 @@ Tests in `supabase/tests/`: `swipes_matches`, `blocks_reports`, `discovery_feed`
 `npx supabase db reset --network-id local-network`, `npx supabase test db --network-id local-network`, `npx supabase db lint --network-id local-network --schema public,private --level warning`, `npm run -s db:types`. Client calls: `supabase.rpc('get_discovery_feed' | 'swipe' | 'unmatch' | 'block' | 'unblock' | 'report_user' | 'get_matches', …)`, see `docs/api.md`.
 
 ## Decisions and why
-See the ADR. Short: one card per person (host card carries up to 5 fitting listings); pass → like allowed, like final, unmatch final; reporting always blocks; block via RPC because it ends matches; a swipe on someone who blocked you behaves like an unanswered like (recorded, no match, same errors) so blocks can't be detected; distance from ~2 km snapped grid points, rounded up, min 3 km ("< 3 km"), no caller-supplied point/radius; keyset order by distance bucket then profile id, limit clamped 1..50.
+See the ADR. Short: one card per person (host card carries up to 5 fitting listings); pass → like allowed, like final, unmatch final; reporting always blocks; block via RPC because it ends matches; a swipe on someone who blocked you behaves like an unanswered like (recorded, no match, same errors) so `swipe` responses never reveal a block (feed disappearance is a documented residual); blocking turns the blocker's like into a pass so unblock can't revive it; distance from ~2 km snapped grid points, rounded up, min 3 km ("< 3 km"), no caller-supplied point/radius; keyset order by distance bucket then profile id, limit clamped 1..50.
 
 ## Contracts other agents depend on
 - RPC names, args, return shapes and error codes in `docs/api.md` (P4 discover/chat, P5 settings code against them).
@@ -29,7 +29,7 @@ See the ADR. Short: one card per person (host card carries up to 5 fitting listi
 - Error code `P0002` from `swipe` means "card no longer available": drop it from the stack.
 
 ## Not done / known gaps / unverified
-- Verified locally (CLI v3.0.0, 2026-12-04): db reset, pgTAP 332/332 (11 files, incl. `swipe_block_privacy`), db lint public+private clean, security and performance advisors via local MCP: no findings (after a test run; FK indexes show `unused_index` INFO on a fresh DB until the cascade test scans them, same as P1).
+- Verified locally (CLI v3.0.0, 2026-12-04): db reset, pgTAP 342/342 (11 files, incl. `swipe_block_privacy`), db lint public+private clean, security and performance advisors via local MCP: no findings (after a test run; FK indexes show `unused_index` INFO on a fresh DB until the cascade test scans them, same as P1).
 - Concurrent mutual like checked once by hand with two psql sessions (the second waited on the pair lock and got `matched = true`); not covered by pgTAP.
 - Not exercised through PostgREST/the app; no seed data for discovery yet (P3 seed task).
 - Feed performance not measured; fit check is a per-row function, no GIST index (see ADR follow-ups).

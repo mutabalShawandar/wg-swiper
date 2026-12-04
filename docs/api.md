@@ -189,7 +189,7 @@ RLS: participants select their own matches (active and ended). Created **only** 
 |---|---|---|
 | blocker_id / blocked_id | uuid | FK profiles, cascade; PK pair; no self-block |
 | created_at | timestamptz | |
-RLS: the blocker selects their own blocks; the blocked user never sees them. A block in either direction hides both users from each other's feed and ends any active match. The blocker's `swipe` on the blocked user fails with `P0002`; the blocked user's `swipe` on the blocker behaves exactly like a swipe on someone who never liked them back (recorded, normal `23505` rules, `matched = false`), so a block can't be detected. (Block list with names for settings: not built yet, needs an RPC in P5.)
+RLS: the blocker selects their own blocks; the blocked user never sees them. A block in either direction hides both users from each other's feed and ends any active match. The blocker's `swipe` on the blocked user fails with `P0002`; the blocked user's `swipe` on the blocker behaves exactly like a swipe on someone who never liked them back (recorded, normal `23505` rules, `matched = false`), so `swipe` responses never reveal a block. Blocking also turns the blocker's own like on the blocked user into a pass, so an unblock can't revive it. Known residual: if A has not swiped B yet, B disappearing from A's feed after B blocks A is observable. For a single account it looks the same as B deactivating a listing, changing prefs or deleting the account, but a second account with the same prefs could confirm it. Accepted, because the only alternative is keeping the blocker in the blocked user's feed. (Block list with names for settings: not built yet, needs an RPC in P5.)
 
 ### `public.reports`
 | Column | Type | Notes |
@@ -204,7 +204,7 @@ RLS: only the reporter can read their reports. **No moderator role yet**: modera
 ### `swipe(p_target uuid, p_direction swipe_direction) returns table (matched boolean, match_id uuid)`
 Records a like or pass and creates the match on a mutual like (in the same transaction, serialised per pair so two simultaneous likes always match). PostgREST returns one row in an array.
 **Re-swipe rule:** a `pass` may later be upgraded to a `like` (e.g. an "undo" button); a `like` is final. Any other repeat fails with `23505`.
-**If the target blocked you:** the swipe is recorded with the same rules and errors but never creates a match (`matched = false`), indistinguishable from an unanswered like. Unblocking restores nothing: a like the blocker gave before blocking stays final, so that pair never matches; if the former blocker had not swiped yet, they can still like back later and match.
+**If the target blocked you:** the swipe is recorded with the same rules and errors but never creates a match (`matched = false`), indistinguishable from an unanswered like. Unblocking restores nothing: blocking turned the blocker's like into a pass, so the pair only matches if the former blocker actively likes again after unblocking (pass → like) and the other side likes them too.
 
 | Error | When |
 |---|---|
@@ -226,7 +226,7 @@ Errors: `42501` not authenticated; `P0002` unknown id, null, or caller is not a 
 
 ### `block(p_target uuid) returns void` / `unblock(p_target uuid) returns void`
 `block`: any existing profile; idempotent; ends an active match. Errors: `42501`, `22004` null, `22023` self, `P0002` unknown profile.
-`unblock`: removes only the caller's own block (no-op otherwise); does not restore the match, and old swipes stay, so the pair does not reappear in discovery. Errors: `42501`, `22004`.
+`unblock`: removes only the caller's own block (no-op otherwise); does not restore an ended match or a like (blocking turned the blocker's like into a pass). The blocker's swipe row stays, so the blocked user doesn't reappear in the former blocker's feed; the former blocker can reappear in the other user's feed if that user never swiped them. Errors: `42501`, `22004`.
 
 ### `report_user(p_target uuid, p_reason report_reason, p_details text default null) returns uuid`
 Files a report and **always blocks** the reported user too (and ends any match). Works for non-onboarded users as well. Returns the report id.

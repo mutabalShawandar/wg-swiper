@@ -21,7 +21,7 @@ Issue #19 (P2 DB) needs a discovery feed, swipes, matches, blocks and reports; #
 - Hosts see seeker cards only if the seeker saved prefs that fit at least one of the host's active listings; a host with no active listing sees nobody. Seekers without prefs see every host with an active listing (no filters, no distance) so a new seeker isn't stuck on an empty stack.
 
 ### 2. Re-swipe: pass → like allowed, like is final
-Supports an "undo pass" button without a separate table. Anything else repeated (like again, pass again, like → pass) is `23505`. Unmatch is final: both likes stay, so the pair never reappears or rematches. Kept simple on purpose; a "reset my passes" feature could later delete pass rows.
+Supports an "undo pass" button without a separate table. Anything else repeated (like again, pass again, like → pass) is `23505`. One server-side exception: blocking turns the blocker's like into a pass (see 5). Unmatch is final: both likes stay, so the pair never reappears or rematches. Kept simple on purpose; a "reset my passes" feature could later delete pass rows.
 
 ### 3. Reporting always blocks
 `report_user` files the report and blocks the reported user (ending any match) in one call. A user who reports someone should never be shown them again, and one button is simpler and safer for App Store review than an optional second step. Unblocking later is possible via `unblock`.
@@ -29,10 +29,11 @@ Supports an "undo pass" button without a separate table. Anything else repeated 
 ### 4. Block/unblock via RPCs, not owner-scoped inserts
 Blocking must also end the match, which clients can't write. So `blocks` has no client write grant; `block`/`unblock`/`report_user` (security definer in `private`) do it, serialised per pair with an advisory lock shared with `swipe`.
 
-### 5. Blocks are undetectable from `swipe`
+### 5. Blocks are undetectable from `swipe` responses
 If the target blocked the caller, `swipe` records the swipe with the normal rules (same `23505` cases) but never creates a match and returns `(false, null)`, exactly like a like nobody answered. `P0002` is only for unknown / not onboarded / same-role targets, blocks the caller made, and existing (or ended) matches, all of which the caller already knows about.
 - Rejected (first version): `P0002` for blocks in both directions. The security review showed it leaks: a repeat like gives `23505` before the block and `P0002` after, and the surviving swipe row rules out account deletion.
-- Unblock restores nothing. A like the blocker gave before blocking stays final, so that pair never matches; if the former blocker had not swiped yet, a fresh like from them after unblocking can match (their own new choice).
+- Unblock restores nothing. Blocking turns the blocker's like on the blocked user into a pass, so after an unblock only a new like from the former blocker (pass → like) can lead to a match. A second review found the first version revived the old like (the blocked user's later like matched with no new action from the blocker).
+- Known residual: if A has not swiped B yet, B disappearing from A's feed after B blocks A is observable. For a single account it looks the same as B deactivating a listing, changing prefs or deleting the account, but a second account with the same prefs could confirm it. Accepted, because the only alternative is keeping the blocker in the blocked user's feed.
 
 ### 6. Coarse distance (#15)
 - The caller can't pass a point or radius; the feed uses only the caller's stored prefs/listings.
