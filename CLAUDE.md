@@ -1,6 +1,6 @@
 # CLAUDE.md – WG Swiper
 
-Tinder-style app for shared flats (WG) in Germany: seekers and hosts swipe, mutual like = match + chat. iOS + Android. Full plan: `docs/PLAN.md` (read it before starting any task).
+Tinder-style app for shared flats (WG) in Germany: seekers and hosts swipe, mutual like = match + chat. iOS + Android. Full plan: `docs/PLAN.md` (read it before starting any task). Current state and next steps: `PROGRESS.md` (read it first in every session).
 
 ## Stack
 - Mobile: Expo (React Native) + TypeScript + Expo Router, in `apps/mobile`
@@ -29,7 +29,7 @@ When the user says "work on X" / names tasks:
 1. Pick (or confirm) **two tasks that do not depend on each other** and touch **different files/folders** (see work packages in `docs/PLAN.md`). If they conflict or depend on each other, say so and propose a different pairing.
 2. Spawn **2 agents**, each with `isolation: "worktree"` on its own branch. Whatever creates the worktree, it must end up inside this repo and gitignored (`.worktrees/<branch-name-with-dashes>`); if the agent tool puts it elsewhere, create the worktree yourself at that path and hand the agent its path instead. Give each a self-contained prompt: goal, branch name, allowed folders, acceptance criteria, and these rules.
 3. Agents work only inside their own worktree and allowed folders. They must not edit shared root files (root `package.json`, CI, navigation root, `CLAUDE.md`) unless the task is explicitly about them. If they need such a change, report it instead.
-4. Each agent finishes with: lint + typecheck + tests green, committed, pushed, PR opened against `main`.
+4. Each agent commits and pushes work in progress early and often (so a stopped session loses nothing) and finishes with: lint + typecheck + tests green, committed, pushed, PR opened against `main`.
 5. **Security gate (mandatory):** a task is NOT finished until a separate **security specialist agent** has reviewed the task's diff and explicitly reported it **safe**. See "Security review gate" below. No safe verdict = no merge.
 6. The orchestrating session reviews both PRs, merges them to `main` one at a time (rebase the second on the updated `main`), runs checks on `main`, then cleans up worktrees/branches.
 7. DB ↔ mobile contract: DB tasks end by regenerating types and documenting RPC signatures in `docs/api.md`; mobile tasks code against that doc.
@@ -40,6 +40,13 @@ When the user says "work on X" / names tasks:
 - **End of every task:** commit one entry (`.agents/<type>/YYYY-MM-DD-<branch-slug>.md`, from `.agents/templates/entry.md`) on your branch, covering what was built and where, how to use it, decisions, contracts others depend on, and what is unverified or not done.
 - Task branches never edit `INDEX.md`; after merging, the orchestrator adds the index lines in its own reviewed `docs/…` PR (link lines only, never a direct commit to `main`). The entry is reviewed in the security gate (no secrets).
 - Every agent prompt the orchestrator writes must include these two rules and tell agents who their teammates are, what folders they own, and what they must not touch.
+
+## Progress file (`PROGRESS.md`)
+- `PROGRESS.md` at the repo root always says where the project stands: phase/milestone, what is done (with PR numbers), what is in progress (task, issue, branch/worktree, status), next steps, and blockers. A new session must be able to continue from it alone.
+- **Always save progress and next steps there.** The orchestrator updates it at the start and end of every session, whenever a task starts, stops, gets blocked or merges, and before any long-running or risky step. Don't wait until the end: a session can stop at any time.
+- Changes land through a `docs/progress-…` PR (it may be batched with `INDEX.md` lines) and go through the security gate like any other PR; never commit to `main` directly. Until that PR merges, keep the update committed and pushed on its branch so it is not lost.
+- Task agents don't edit `PROGRESS.md` (parallel branches would conflict). They save their own progress by committing and pushing work in progress early and often on their branch, and keep "done / next steps / unverified" current in their PR description and `.agents/` entry; the orchestrator copies the summary into `PROGRESS.md`.
+- Public repo: no secrets, keys, personal data or customer details in `PROGRESS.md`.
 
 ## Security review gate
 - Applies to **every task, every PR**, including docs and config changes (they can leak secrets or widen permissions).
@@ -75,7 +82,7 @@ When the user says "work on X" / names tasks:
 - Sign in with Apple must exist if any other social login exists.
 
 ## Definition of done
-A `.agents/` entry is committed; a security specialist agent reviewed the final commit and reported **SAFE**; lint, typecheck, unit tests, and pgTAP tests pass; DE and EN strings present; RLS verified for any new table; docs updated (`docs/api.md` or PLAN); PR description says what changed and how to test.
+A `.agents/` entry is committed; a security specialist agent reviewed the final commit and reported **SAFE**; lint, typecheck, unit tests, and pgTAP tests pass; DE and EN strings present; RLS verified for any new table; docs updated (`docs/api.md` or PLAN); PR description says what changed and how to test; after merge, `PROGRESS.md` reflects it.
 
 ## Useful commands (fill in as scaffolding lands)
 ```
