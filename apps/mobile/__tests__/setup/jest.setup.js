@@ -18,3 +18,15 @@ jest.mock('@expo/vector-icons', () => {
   const Icon = (props) => require('react').createElement(View, { testID: props.testID });
   return { Ionicons: Icon };
 });
+
+// The real client throws without env vars; tests use a controllable mock instead.
+jest.mock('@/lib/supabase', () => require('./supabaseMock').supabaseModule);
+
+// expo-linking reads the URI scheme from the native manifest, which Jest doesn't have.
+jest.mock('expo-linking', () => ({
+  ...jest.requireActual('expo-linking'),
+  createURL: (path) => `wgswiper://${path}`,
+}));
+
+// findBy*/waitFor default to 1 s, which is flaky when the whole suite runs in parallel on CI.
+require('@testing-library/react-native').configure({ asyncUtilTimeout: 5000 });

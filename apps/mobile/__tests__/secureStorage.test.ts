@@ -1,0 +1,82 @@
+import * as SecureStore from 'expo-secure-store';
+import { CHUNK_SIZE, createChunkedSecureStorage, safeKey } from '@/lib/secureStorage';
+
+function fakeStore() {
+  const data = new Map<string, string>();
+  const options: unknown[] = [];
+  return {
+    data,
+    options,
+    getItemAsync: jest.fn(async (k: string, o?: unknown) => {
+      options.push(o);
+      return data.get(k) ?? null;
+    }),
+    setItemAsync: jest.fn(async (k: string, v: string, o?: unknown) => {
+      if (!/^[A-Za-z0-9._-]+$/.test(k)) throw new Error(`invalid key ${k}`);
+      if (v.length > 2048) throw new Error('value too large');
+      options.push(o);
+      data.set(k, v);
+    }),
+    deleteItemAsync: jest.fn(async (k: string) => {
+      data.delete(k);
+    }),
+  };
+}
+
+const KEY = 'sb-127.0.0.1-auth-token';
+
+test('round-trips a small value', async () => {
+  const store = fakeStore();
+  const storage = createChunkedSecureStorage(store);
+  await storage.setItem(KEY, '{"a":1}');
+  expect(await storage.getItem(KEY)).toBe('{"a":1}');
+});
+
+test('splits values larger than SecureStore allows into chunks and joins them back', async () => {
+  const store = fakeStore();
+  const storage = createChunkedSecureStorage(store);
+  const big = 'x'.repeat(CHUNK_SIZE * 2 + 17);
+  await storage.setItem(KEY, big);
+  expect(store.data.get(`${KEY}.n`)).toBe('3');
+  expect(await storage.getItem(KEY)).toBe(big);
+});
+
+test('a shorter value removes stale chunks of the previous one', async () => {
+  const store = fakeStore();
+  const storage = createChunkedSecureStorage(store);
+  await storage.setItem(KEY, 'y'.repeat(CHUNK_SIZE * 3));
+  await storage.setItem(KEY, 'short');
+  expect([...store.data.keys()].sort()).toEqual([`${KEY}.0`, `${KEY}.n`]);
+  expect(await storage.getItem(KEY)).toBe('short');
+});
+
+test('removeItem deletes every chunk and the count', async () => {
+  const store = fakeStore();
+  const storage = createChunkedSecureStorage(store);
+  await storage.setItem(KEY, 'z'.repeat(CHUNK_SIZE + 1));
+  await storage.removeItem(KEY);
+  expect(store.data.size).toBe(0);
+  expect(await storage.getItem(KEY)).toBeNull();
+});
+
+test('missing or corrupt chunks read as no session', async () => {
+  const store = fakeStore();
+  const storage = createChunkedSecureStorage(store);
+  expect(await storage.getItem(KEY)).toBeNull();
+  await storage.setItem(KEY, 'w'.repeat(CHUNK_SIZE + 5));
+  store.data.delete(`${KEY}.1`);
+  expect(await storage.getItem(KEY)).toBeNull();
+  store.data.set(`${KEY}.n`, 'garbage');
+  expect(await storage.getItem(KEY)).toBeNull();
+});
+
+test('keys are sanitised for SecureStore and tokens stay on this device', async () => {
+  expect(safeKey('sb-abc:auth/token')).toBe('sb-abc_auth_token');
+  const store = fakeStore();
+  const storage = createChunkedSecureStorage(store);
+  await storage.setItem('sb-abc:auth/token', 'v');
+  expect(await storage.getItem('sb-abc:auth/token')).toBe('v');
+  for (const o of store.options) {
+    expect(o).toEqual({ keychainAccessible: SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY });
+  }
+});
