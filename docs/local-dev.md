@@ -31,5 +31,19 @@ npx supabase start --network-id local-network
 ## Auth config
 Email signup on, confirmations off locally (mail goes to Mailpit anyway), password min 8, JWT expiry 3600 (default). Apple/social providers disabled until configured with env secrets.
 
+`config.toml` is tuned for local dev and is **not** applied to the cloud project unless someone runs `supabase config push`. Never push it unchanged.
+
+### Production auth checklist (set on the cloud project before launch)
+- [ ] Email confirmations **on** (`enable_confirmations`)
+- [ ] Secure password change **on** (requires recent login)
+- [ ] Stronger password rules (`password_requirements`, min length ≥ 10, leaked-password protection)
+- [ ] Real `site_url` and an explicit redirect-URL allow-list (app scheme + store builds only)
+- [ ] Custom SMTP for auth mail; rate limits reviewed
+- [ ] MFA considered for the admin/dashboard accounts
+- [ ] Apple + Google providers configured from secrets, never from committed files
+
 ## Local MCP
-UNVERIFIED: the local stack could not be started on the authoring machine (Docker daemon returned HTTP 500 and image pulls timed out), so `http://localhost:54321/mcp` behavior (auth, tools) has not been checked. Per docs/PLAN.md it is expected at that URL; verify with `curl -i http://localhost:54321/mcp` after `db:start` and update this section.
+Verified 2026-12-04 (CLI v3.0.0): `http://localhost:54321/mcp` answers MCP JSON-RPC **without any auth**, and the API port is bound to **all interfaces** (`0.0.0.0:54321`) by default. Tools include `execute_sql`, `apply_migration`, `get_advisors`, `generate_typescript_types`, `get_publishable_keys`.
+- Anyone on the same network can read and change your local DB through it. Use the loopback-only network above on any network you don't fully trust (cafés, coworking, client Wi-Fi).
+- Keep manual tool approval on in your MCP client.
+- Useful for the security gate: `get_advisors` with `{"type":"security"}` runs the Supabase security advisor against the local DB.
