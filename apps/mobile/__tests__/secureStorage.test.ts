@@ -114,11 +114,42 @@ describe('interrupted writes', () => {
     expect(await storage.getItem(KEY)).toBe('short');
   });
 
-  test('probing stops at the upper bound', async () => {
+  test('chunks with gaps and no count are all removed on sign-out', async () => {
     const store = fakeStore();
     const storage = createChunkedSecureStorage(store);
-    for (let i = 0; i < MAX_CHUNKS + 5; i++) store.data.set(`${KEY}.${i}`, 'x');
+    // A failed write left chunks 0 and 2 but not 1, and no `.n`.
+    store.data.set(`${KEY}.0`, 'old-token-part-0');
+    store.data.set(`${KEY}.2`, 'old-token-part-2');
+    expect(await storage.getItem(KEY)).toBeNull();
     await storage.removeItem(KEY);
-    expect(store.getItemAsync.mock.calls.length).toBeLessThanOrEqual(MAX_CHUNKS + 2);
+    expect(store.data.size).toBe(0);
+  });
+
+  test('a shorter re-write over a gapped leftover leaves only the new chunks', async () => {
+    const store = fakeStore();
+    const storage = createChunkedSecureStorage(store);
+    store.data.set(`${KEY}.0`, 'old-0');
+    store.data.set(`${KEY}.2`, 'old-2');
+    store.data.set(`${KEY}.5`, 'old-5');
+    await storage.setItem(KEY, 'short');
+    expect([...store.data.keys()].sort()).toEqual([`${KEY}.0`, `${KEY}.n`]);
+    expect(await storage.getItem(KEY)).toBe('short');
+  });
+
+  test('cleanup is bounded and deletes the count last', async () => {
+    const store = fakeStore();
+    const storage = createChunkedSecureStorage(store);
+    await storage.removeItem(KEY);
+    const deleted = store.deleteItemAsync.mock.calls.map(([k]) => k);
+    expect(deleted).toHaveLength(MAX_CHUNKS + 1);
+    expect(deleted.at(-1)).toBe(`${KEY}.n`);
+  });
+
+  test('chunks are written in order so an interruption leaves no gaps', async () => {
+    const store = fakeStore();
+    const storage = createChunkedSecureStorage(store);
+    await storage.setItem(KEY, 'c'.repeat(CHUNK_SIZE * 2 + 1));
+    const written = store.setItemAsync.mock.calls.map(([k]) => k);
+    expect(written).toEqual([`${KEY}.0`, `${KEY}.1`, `${KEY}.2`, `${KEY}.n`]);
   });
 });

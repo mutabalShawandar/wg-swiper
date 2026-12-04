@@ -26,17 +26,12 @@ export function safeKey(key: string) {
 
 export function createChunkedSecureStorage(store: Store = SecureStore) {
   async function removeChunks(base: string) {
-    const raw = Number(await store.getItemAsync(`${base}.n`, OPTIONS));
-    const count = Number.isInteger(raw) && raw > 0 ? Math.min(raw, MAX_CHUNKS) : 0;
+    // Delete every possible index, not just the stored count: an interrupted write can leave
+    // chunks with gaps, beyond the count, or with no count at all. Deleting a missing key is a
+    // no-op, so sign-out never leaves token fragments in the keychain. Count goes last.
     await Promise.all(
-      Array.from({ length: count }, (_, i) => store.deleteItemAsync(`${base}.${i}`, OPTIONS)),
+      Array.from({ length: MAX_CHUNKS }, (_, i) => store.deleteItemAsync(`${base}.${i}`, OPTIONS)),
     );
-    // An interrupted write can leave chunks beyond the stored count (or with no count at all).
-    // Probe upward so sign-out never leaves old token pieces in the keychain.
-    for (let i = count; i < MAX_CHUNKS; i++) {
-      if ((await store.getItemAsync(`${base}.${i}`, OPTIONS)) === null) break;
-      await store.deleteItemAsync(`${base}.${i}`, OPTIONS);
-    }
     await store.deleteItemAsync(`${base}.n`, OPTIONS);
   }
 
@@ -61,7 +56,9 @@ export function createChunkedSecureStorage(store: Store = SecureStore) {
       const chunks: string[] = [];
       for (let i = 0; i < value.length; i += CHUNK_SIZE)
         chunks.push(value.slice(i, i + CHUNK_SIZE));
-      await Promise.all(chunks.map((c, i) => store.setItemAsync(`${base}.${i}`, c, OPTIONS)));
+      if (chunks.length > MAX_CHUNKS) throw new Error('session too large for secure storage');
+      // Sequential, so an interrupted write leaves a prefix rather than chunks with gaps.
+      for (const [i, c] of chunks.entries()) await store.setItemAsync(`${base}.${i}`, c, OPTIONS);
       // Count last: a reader never sees a count whose chunks are not written yet.
       await store.setItemAsync(`${base}.n`, String(chunks.length), OPTIONS);
     },
