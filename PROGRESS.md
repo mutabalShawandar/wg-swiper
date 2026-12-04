@@ -21,7 +21,7 @@ Public repo: no secrets, keys, personal data or customer details here.
 | #14 | P1 DB: `lifestyle_tags`, `profile_tags`, `profile_photos`, `seeker_prefs`, `listings`, `listing_photos`, `wg_type`, photo reorder RPCs, birthdate lock (#6); 161 pgTAP tests (closes #10, #6) |
 | #13 | P1 UI: design system (`src/ui`), Discover swipe deck with like/pass buttons and mock data, reanimated 4.7.1 (closes #11) |
 
-Checks on `main` after P1: DB 161/161 pgTAP, `db lint` clean; mobile lint and typecheck pass, Jest see the progress PR description.
+Checks on `main` after P1: DB 161/161 pgTAP, `db lint` clean; mobile lint, typecheck and Jest (21/21) pass.
 
 ## In progress
 | Task | Issue | Branch / worktree | Status |
