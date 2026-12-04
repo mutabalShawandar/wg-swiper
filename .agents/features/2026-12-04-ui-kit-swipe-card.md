@@ -2,7 +2,7 @@
 title: UI kit (design system) and Discover swipe card with mock data
 type: feature
 branch: feat/ui-kit-swipe-card
-pr: https://github.com/mutabalShawandar/wg-swiper/pulls (see PR "feat(ui): design system and swipe card with mock data")
+pr: https://github.com/mutabalShawandar/wg-swiper/pull/13
 status: done
 date: 2026-12-04
 security: pending
