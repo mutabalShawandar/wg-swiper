@@ -10,7 +10,75 @@
     "settings": "Settings"
   },
   "auth": {
-    "title": "Sign in"
+    "title": "Sign in",
+    "fields": {
+      "email": "Email",
+      "password": "Password"
+    },
+    "signIn": {
+      "title": "Welcome back",
+      "subtitle": "Sign in to keep swiping.",
+      "submit": "Sign in",
+      "forgot": "Forgot password?",
+      "toSignUp": "No account yet? Sign up"
+    },
+    "signUp": {
+      "title": "Create account",
+      "subtitle": "Find people you would like to live with.",
+      "adultNotice": "WG Swiper is for people aged 18 and over only. We ask for your date of birth in the next step.",
+      "confirmAdult": "I am at least 18 years old.",
+      "acceptTerms": "I accept the terms of use (draft, coming before launch).",
+      "acceptPrivacy": "I have read the privacy policy (draft, coming before launch).",
+      "submit": "Sign up",
+      "checkEmail": "Almost done: please confirm your email address with the link we sent you.",
+      "toSignIn": "Already have an account? Sign in"
+    },
+    "reset": {
+      "title": "Reset password",
+      "subtitle": "Enter your email address and we will send you a reset link.",
+      "submit": "Send link",
+      "sent": "If an account with this address exists, we have sent you an email.",
+      "back": "Back to sign in"
+    },
+    "social": {
+      "divider": "or",
+      "apple": "Continue with Apple",
+      "google": "Continue with Google",
+      "consentNote": "If you create a new account with Apple or Google, you confirm that you are at least 18 years old and accept the terms of use and the privacy policy."
+    },
+    "signOut": {
+      "action": "Sign out",
+      "error": "Sign-out failed. Please try again."
+    },
+    "onboarding": {
+      "title": "Set up your profile",
+      "body": "You will set up your profile here soon. This step is coming shortly."
+    },
+    "guard": {
+      "loading": "Loading …",
+      "profileError": "Your profile could not be loaded.",
+      "retry": "Try again"
+    },
+    "validation": {
+      "emailRequired": "Please enter your email address.",
+      "emailInvalid": "Please enter a valid email address.",
+      "passwordRequired": "Please enter your password.",
+      "passwordTooShort": "The password must be at least 8 characters long.",
+      "passwordTooLong": "The password can be at most 72 characters long.",
+      "adultRequired": "You must be at least 18 years old.",
+      "termsRequired": "Please accept the terms of use.",
+      "privacyRequired": "Please confirm the privacy policy."
+    },
+    "errors": {
+      "invalidCredentials": "Email or password is incorrect.",
+      "emailNotConfirmed": "Please confirm your email address first.",
+      "userExists": "An account with this email address already exists. Please sign in.",
+      "weakPassword": "This password is too weak. Choose a longer or different password.",
+      "rateLimited": "Too many attempts. Please wait a moment and try again.",
+      "providerNotConfigured": "This sign-in method is not set up yet. Please use your email address for now.",
+      "network": "Cannot reach the server. Check your internet connection.",
+      "generic": "Something went wrong. Please try again."
+    }
   },
   "discover": {
     "loading": "Loading suggestions …",

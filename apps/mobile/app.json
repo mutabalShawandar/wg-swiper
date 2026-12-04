@@ -7,9 +7,21 @@
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
-    "plugins": ["expo-router", "expo-localization"],
-    "experiments": { "typedRoutes": true },
-    "ios": { "supportsTablet": false, "bundleIdentifier": "de.wgswiper.app" },
+    "plugins": [
+      "expo-router",
+      "expo-localization",
+      "expo-secure-store",
+      "expo-web-browser",
+      "expo-apple-authentication"
+    ],
+    "experiments": {
+      "typedRoutes": true
+    },
+    "ios": {
+      "supportsTablet": false,
+      "bundleIdentifier": "de.wgswiper.app",
+      "usesAppleSignIn": true
+    },
     "android": {
       "package": "de.wgswiper.app",
       "adaptiveIcon": {
@@ -20,6 +32,8 @@
       },
       "predictiveBackGestureEnabled": false
     },
-    "web": { "favicon": "./assets/favicon.png" }
+    "web": {
+      "favicon": "./assets/favicon.png"
+    }
   }
 }

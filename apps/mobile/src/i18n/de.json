@@ -10,7 +10,75 @@
     "settings": "Einstellungen"
   },
   "auth": {
-    "title": "Anmelden"
+    "title": "Anmelden",
+    "fields": {
+      "email": "E-Mail",
+      "password": "Passwort"
+    },
+    "signIn": {
+      "title": "Willkommen zurück",
+      "subtitle": "Melde dich an, um weiter zu swipen.",
+      "submit": "Anmelden",
+      "forgot": "Passwort vergessen?",
+      "toSignUp": "Noch kein Konto? Registrieren"
+    },
+    "signUp": {
+      "title": "Konto erstellen",
+      "subtitle": "Finde Menschen, mit denen du zusammenwohnen möchtest.",
+      "adultNotice": "WG Swiper ist nur für Personen ab 18 Jahren. Dein Geburtsdatum fragen wir im nächsten Schritt ab.",
+      "confirmAdult": "Ich bin mindestens 18 Jahre alt.",
+      "acceptTerms": "Ich akzeptiere die Nutzungsbedingungen (Entwurf, folgt vor dem Start).",
+      "acceptPrivacy": "Ich habe die Datenschutzerklärung gelesen (Entwurf, folgt vor dem Start).",
+      "submit": "Registrieren",
+      "checkEmail": "Fast geschafft: Bitte bestätige deine E-Mail-Adresse über den Link, den wir dir geschickt haben.",
+      "toSignIn": "Schon ein Konto? Anmelden"
+    },
+    "reset": {
+      "title": "Passwort zurücksetzen",
+      "subtitle": "Gib deine E-Mail-Adresse ein. Wir schicken dir einen Link zum Zurücksetzen.",
+      "submit": "Link senden",
+      "sent": "Falls ein Konto mit dieser Adresse existiert, haben wir dir eine E-Mail geschickt.",
+      "back": "Zurück zur Anmeldung"
+    },
+    "social": {
+      "divider": "oder",
+      "apple": "Mit Apple fortfahren",
+      "google": "Mit Google fortfahren",
+      "consentNote": "Wenn du mit Apple oder Google ein neues Konto erstellst, bestätigst du, dass du mindestens 18 Jahre alt bist, und akzeptierst die Nutzungsbedingungen und die Datenschutzerklärung."
+    },
+    "signOut": {
+      "action": "Abmelden",
+      "error": "Abmelden fehlgeschlagen. Bitte versuche es erneut."
+    },
+    "onboarding": {
+      "title": "Profil einrichten",
+      "body": "Hier richtest du bald dein Profil ein. Dieser Schritt kommt in Kürze."
+    },
+    "guard": {
+      "loading": "Wird geladen …",
+      "profileError": "Dein Profil konnte nicht geladen werden.",
+      "retry": "Erneut versuchen"
+    },
+    "validation": {
+      "emailRequired": "Bitte gib deine E-Mail-Adresse ein.",
+      "emailInvalid": "Bitte gib eine gültige E-Mail-Adresse ein.",
+      "passwordRequired": "Bitte gib dein Passwort ein.",
+      "passwordTooShort": "Das Passwort muss mindestens 8 Zeichen lang sein.",
+      "passwordTooLong": "Das Passwort darf höchstens 72 Zeichen lang sein.",
+      "adultRequired": "Du musst mindestens 18 Jahre alt sein.",
+      "termsRequired": "Bitte akzeptiere die Nutzungsbedingungen.",
+      "privacyRequired": "Bitte bestätige die Datenschutzerklärung."
+    },
+    "errors": {
+      "invalidCredentials": "E-Mail oder Passwort ist falsch.",
+      "emailNotConfirmed": "Bitte bestätige zuerst deine E-Mail-Adresse.",
+      "userExists": "Für diese E-Mail-Adresse gibt es schon ein Konto. Melde dich an.",
+      "weakPassword": "Dieses Passwort ist zu schwach. Wähle ein längeres oder anderes Passwort.",
+      "rateLimited": "Zu viele Versuche. Bitte warte kurz und versuche es erneut.",
+      "providerNotConfigured": "Diese Anmeldeart ist noch nicht eingerichtet. Bitte nutze vorerst deine E-Mail-Adresse.",
+      "network": "Keine Verbindung zum Server. Prüfe deine Internetverbindung.",
+      "generic": "Etwas ist schiefgelaufen. Bitte versuche es erneut."
+    }
   },
   "discover": {
     "loading": "Vorschläge werden geladen …",
