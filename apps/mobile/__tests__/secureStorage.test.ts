@@ -1,5 +1,5 @@
 import * as SecureStore from 'expo-secure-store';
-import { CHUNK_SIZE, createChunkedSecureStorage, safeKey } from '@/lib/secureStorage';
+import { CHUNK_SIZE, MAX_CHUNKS, createChunkedSecureStorage, safeKey } from '@/lib/secureStorage';
 
 function fakeStore() {
   const data = new Map<string, string>();
@@ -79,4 +79,46 @@ test('keys are sanitised for SecureStore and tokens stay on this device', async 
   for (const o of store.options) {
     expect(o).toEqual({ keychainAccessible: SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY });
   }
+});
+
+describe('interrupted writes', () => {
+  test('chunks written before the count was set are removed on sign-out', async () => {
+    const store = fakeStore();
+    const storage = createChunkedSecureStorage(store);
+    // Write stopped after the chunks but before `.n`.
+    store.data.set(`${KEY}.0`, 'old-token-part-0');
+    store.data.set(`${KEY}.1`, 'old-token-part-1');
+    expect(await storage.getItem(KEY)).toBeNull();
+    await storage.removeItem(KEY);
+    expect(store.data.size).toBe(0);
+  });
+
+  test('chunks beyond a stale count are removed on sign-out', async () => {
+    const store = fakeStore();
+    const storage = createChunkedSecureStorage(store);
+    await storage.setItem(KEY, 'a'.repeat(CHUNK_SIZE + 1)); // 2 chunks, count 2
+    // A later, longer write stopped before updating the count.
+    store.data.set(`${KEY}.2`, 'orphan-2');
+    store.data.set(`${KEY}.3`, 'orphan-3');
+    await storage.removeItem(KEY);
+    expect(store.data.size).toBe(0);
+  });
+
+  test('a shorter re-write removes extra old chunks, counted or not', async () => {
+    const store = fakeStore();
+    const storage = createChunkedSecureStorage(store);
+    await storage.setItem(KEY, 'b'.repeat(CHUNK_SIZE * 2 + 1)); // 3 chunks
+    store.data.set(`${KEY}.3`, 'orphan-3');
+    await storage.setItem(KEY, 'short');
+    expect([...store.data.keys()].sort()).toEqual([`${KEY}.0`, `${KEY}.n`]);
+    expect(await storage.getItem(KEY)).toBe('short');
+  });
+
+  test('probing stops at the upper bound', async () => {
+    const store = fakeStore();
+    const storage = createChunkedSecureStorage(store);
+    for (let i = 0; i < MAX_CHUNKS + 5; i++) store.data.set(`${KEY}.${i}`, 'x');
+    await storage.removeItem(KEY);
+    expect(store.getItemAsync.mock.calls.length).toBeLessThanOrEqual(MAX_CHUNKS + 2);
+  });
 });

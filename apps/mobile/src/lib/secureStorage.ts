@@ -10,6 +10,8 @@ import * as SecureStore from 'expo-secure-store';
  * Keys are sanitised because SecureStore only accepts [A-Za-z0-9._-].
  */
 export const CHUNK_SIZE = 1800;
+/** Upper bound for cleanup probing (~115 KB); a session is a few KB. */
+export const MAX_CHUNKS = 64;
 
 type Store = Pick<typeof SecureStore, 'getItemAsync' | 'setItemAsync' | 'deleteItemAsync'>;
 
@@ -24,11 +26,16 @@ export function safeKey(key: string) {
 
 export function createChunkedSecureStorage(store: Store = SecureStore) {
   async function removeChunks(base: string) {
-    const count = Number(await store.getItemAsync(`${base}.n`, OPTIONS));
-    if (Number.isInteger(count) && count > 0) {
-      await Promise.all(
-        Array.from({ length: count }, (_, i) => store.deleteItemAsync(`${base}.${i}`, OPTIONS)),
-      );
+    const raw = Number(await store.getItemAsync(`${base}.n`, OPTIONS));
+    const count = Number.isInteger(raw) && raw > 0 ? Math.min(raw, MAX_CHUNKS) : 0;
+    await Promise.all(
+      Array.from({ length: count }, (_, i) => store.deleteItemAsync(`${base}.${i}`, OPTIONS)),
+    );
+    // An interrupted write can leave chunks beyond the stored count (or with no count at all).
+    // Probe upward so sign-out never leaves old token pieces in the keychain.
+    for (let i = count; i < MAX_CHUNKS; i++) {
+      if ((await store.getItemAsync(`${base}.${i}`, OPTIONS)) === null) break;
+      await store.deleteItemAsync(`${base}.${i}`, OPTIONS);
     }
     await store.deleteItemAsync(`${base}.n`, OPTIONS);
   }
