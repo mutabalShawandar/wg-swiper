@@ -25,10 +25,17 @@ export function useAuthStatus(): AuthStatus {
 /** Entry route: shows loading/error states, otherwise redirects to the allowed area. */
 export function AuthGate() {
   const status = useAuthStatus();
+  // Owned here, not in ProfileError: a fresh observer would refetch the errored query on mount
+  // and flip between loading and error forever.
+  const profile = useOwnProfile();
   if (status === 'signedOut') return <Redirect href="/sign-in" />;
   if (status === 'needsOnboarding') return <Redirect href="/onboarding" />;
   if (status === 'ready') return <Redirect href="/discover" />;
-  return status === 'error' ? <ProfileError /> : <Loading />;
+  return status === 'error' ? (
+    <ProfileError onRetry={() => void profile.refetch()} retrying={profile.isFetching} />
+  ) : (
+    <Loading />
+  );
 }
 
 function Loading() {
@@ -41,23 +48,23 @@ function Loading() {
   );
 }
 
-function ProfileError() {
+function ProfileError({ onRetry, retrying }: { onRetry: () => void; retrying: boolean }) {
   const { t } = useTranslation();
   const { colors, spacing } = useTheme();
-  const profile = useOwnProfile();
   return (
     <View
-      style={[styles.center, { backgroundColor: colors.background, padding: spacing.lg, gap: spacing.md }]}
+      style={[
+        styles.center,
+        { backgroundColor: colors.background, padding: spacing.lg, gap: spacing.md },
+      ]}
     >
       <Text accessibilityRole="alert">{t('auth.guard.profileError')}</Text>
-      <Button
-        label={t('auth.guard.retry')}
-        onPress={() => void profile.refetch()}
-        loading={profile.isFetching}
-      />
+      <Button label={t('auth.guard.retry')} onPress={onRetry} loading={retrying} />
       <SignOutButton />
     </View>
   );
 }
 
-const styles = StyleSheet.create({ center: { flex: 1, justifyContent: 'center', alignItems: 'stretch' } });
+const styles = StyleSheet.create({
+  center: { flex: 1, justifyContent: 'center', alignItems: 'stretch' },
+});

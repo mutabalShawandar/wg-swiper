@@ -88,7 +88,9 @@ export function SignUpScreen() {
         />
       ))}
       <FormError error={signUp.error} />
-      {signUp.data?.needsConfirmation ? <FormNotice>{t('auth.signUp.checkEmail')}</FormNotice> : null}
+      {signUp.data?.needsConfirmation ? (
+        <FormNotice>{t('auth.signUp.checkEmail')}</FormNotice>
+      ) : null}
       <Button label={t('auth.signUp.submit')} onPress={submit} loading={signUp.isPending} />
       <SocialButtons canStart={canStartSocial} />
       <Button

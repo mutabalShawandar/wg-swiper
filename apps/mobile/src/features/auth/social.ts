@@ -35,7 +35,11 @@ export async function signInWithProvider(provider: SocialProvider): Promise<void
   const enabled = await fetchEnabledProviders().catch(() => null);
   if (enabled && !enabled[provider]) throw new ProviderNotConfiguredError(provider);
 
-  if (provider === 'apple' && Platform.OS === 'ios' && (await AppleAuthentication.isAvailableAsync())) {
+  if (
+    provider === 'apple' &&
+    Platform.OS === 'ios' &&
+    (await AppleAuthentication.isAvailableAsync())
+  ) {
     return signInWithAppleNative();
   }
   return signInWithBrowser(provider);
@@ -44,7 +48,9 @@ export async function signInWithProvider(provider: SocialProvider): Promise<void
 async function signInWithAppleNative() {
   // Apple gets the SHA-256 of the nonce, Supabase the raw value, which binds the id token to
   // this request and prevents replay.
-  const rawNonce = Array.from(Crypto.getRandomBytes(32), (b) => b.toString(16).padStart(2, '0')).join('');
+  const rawNonce = Array.from(Crypto.getRandomBytes(32), (b) =>
+    b.toString(16).padStart(2, '0'),
+  ).join('');
   const hashedNonce = await Crypto.digestStringAsync(Crypto.CryptoDigestAlgorithm.SHA256, rawNonce);
   let credential: AppleAuthentication.AppleAuthenticationCredential;
   try {

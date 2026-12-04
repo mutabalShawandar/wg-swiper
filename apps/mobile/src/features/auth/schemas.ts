@@ -1,7 +1,11 @@
 import { z } from 'zod';
 
 // Messages are i18n keys; screens translate them.
-const email = z.string().trim().min(1, 'auth.validation.emailRequired').email('auth.validation.emailInvalid');
+const email = z
+  .string()
+  .trim()
+  .min(1, 'auth.validation.emailRequired')
+  .email('auth.validation.emailInvalid');
 
 // Matches `minimum_password_length` in supabase/config.toml; the server enforces it too.
 export const PASSWORD_MIN = 8;
