@@ -33,6 +33,22 @@ Email signup on, confirmations off locally (mail goes to Mailpit anyway), passwo
 
 `config.toml` is tuned for local dev and is **not** applied to the cloud project unless someone runs `supabase config push`. Never push it unchanged.
 
+### Auth providers (Apple, Google)
+Both are in `supabase/config.toml` (`[auth.external.apple]`, `[auth.external.google]`) with `enabled = false` and only `env(...)` references, so locally the app answers "not set up yet" when you tap them. To try them locally, export these in the shell that runs `supabase start` (main checkout), set `enabled = true` locally (don't commit that) and restart the stack:
+
+| Env var (name only) | What |
+|---|---|
+| `SUPABASE_AUTH_EXTERNAL_APPLE_CLIENT_ID` | Comma-separated: iOS bundle id (native sign-in) and the Apple Services ID (browser flow on Android) |
+| `SUPABASE_AUTH_EXTERNAL_APPLE_SECRET` | Apple client secret (JWT signed with the Sign in with Apple key) |
+| `SUPABASE_AUTH_EXTERNAL_GOOGLE_CLIENT_ID` | Google OAuth web client id |
+| `SUPABASE_AUTH_EXTERNAL_GOOGLE_SECRET` | Google OAuth web client secret |
+
+- The app needs no provider env vars: it reads which providers are enabled from the public Auth settings endpoint.
+- Redirect: `wgswiper://auth/callback` (in `additional_redirect_urls`). Expo Go uses `exp://<LAN-IP>:8081/--/auth/callback`; add that locally only if you test in Expo Go.
+- Native Apple sign-in needs an iOS development build (`usesAppleSignIn` in `app.json`), not Expo Go. Android uses the browser OAuth flow (PKCE) for both Apple and Google.
+- Email locally: sign-up needs no confirmation; password-reset mail lands in Mailpit (http://127.0.0.1:54324).
+- Session tokens are stored in the keychain/keystore via `expo-secure-store` (chunked, `apps/mobile/src/lib/secureStorage.ts`).
+
 ### Production auth checklist (set on the cloud project before launch)
 - [ ] Email confirmations **on** (`enable_confirmations`)
 - [ ] Secure password change **on** (requires recent login)
