@@ -11,6 +11,7 @@ security: pending
 
 ## What was built (and where)
 - `PROGRESS.md` (repo root): phase, done PRs, in-progress tasks with branch/worktree, next steps, blockers.
+- `CLAUDE.md` + `docs/local-dev.md`: containers (`supabase start`/`stop`, `docker compose up`) start only from the main checkout, never from a worktree; worktrees only `db reset --network-id local-network` and `test db` against the running stack.
 - `CLAUDE.md`: new "Progress file" section; intro points to `PROGRESS.md`; agents push work in progress early; definition of done includes `PROGRESS.md` after merge.
 
 ## How to use it

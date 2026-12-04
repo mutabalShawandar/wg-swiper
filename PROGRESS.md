@@ -34,6 +34,7 @@ Public repo: no secrets, keys, personal data or customer details here.
    - #9 CI for mobile and DB checks (rest of WP 0.1)
 
 ## Blockers / watch out
+- Local Supabase stack: start/stop only from the main checkout (rule added in PR #12). It is currently running, started from `.worktrees/feat-db-profiles` before the rule; restart it from main once P1 DB is done.
 - `npx supabase db reset` without `--network-id local-network` splits the local stack (auth/realtime crash, MCP advisors fail). See #7.
 - If `supabase start` fails with "all predefined address pools have been fully subnetted", Docker has too many networks; ask before pruning (other projects use them).
 - The local untracked `.mcp.json` is not least-privilege; don't commit it or point it at prod (#8).

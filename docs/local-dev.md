@@ -17,7 +17,7 @@ New migration: `npx supabase migration new <name>`. Lint: `npx supabase db lint`
 API 54321, DB 54322, Studio 54323, Mailpit (inbucket) 54324. Project id `wg-swiper`.
 
 ## One stack per machine
-Ports are fixed, so only one local stack can run. Parallel worktrees share it; do not run `db reset` while another task uses it. Only DB tasks start/stop the stack.
+Ports are fixed, so only one local stack can run. Parallel worktrees share it; do not run `db reset` while another task uses it. The stack is started and stopped only from the main checkout (repo root on `main`), never from a worktree; DB tasks in worktrees only run `db reset --network-id local-network` and `test db` against it.
 
 ## Keys
 Run `npx supabase status` for the URL and anon/service keys. They are well-known local demo keys but are not committed. Put them in an untracked `.env` as `EXPO_PUBLIC_SUPABASE_URL` / `EXPO_PUBLIC_SUPABASE_ANON_KEY`. The service-role key never goes into the app.

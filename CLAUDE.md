@@ -59,6 +59,7 @@ When the user says "work on X" / names tasks:
 
 ## Supabase workflow
 - Start local stack (Docker must be running) on the loopback-only network by default, because plain `supabase start` binds to `0.0.0.0` and the local MCP has no auth: see `docs/local-dev.md` ("Loopback-only network"). Reset with seed: `supabase db reset`.
+- **Containers start only from the main checkout, never from a worktree.** `supabase start` / `stop`, `docker compose up` and anything else that creates long-running containers run only in the repo root with `main` checked out; the orchestrator owns the local stack. Worktrees use the running stack: a DB task applies its branch's migrations with `npx supabase db reset --network-id local-network` and runs `npx supabase test db` from its worktree (reset recreates only the DB container, inside the existing stack), but never starts or stops the stack. If the stack is down or broken, report it to the orchestrator instead of starting one.
 - Create migration: `supabase migration new <name>`; keep migrations small, idempotent-safe, and forward-only.
 - After schema changes: `supabase gen types typescript --local > packages/shared/db-types.ts`.
 - **Every table has RLS enabled** with explicit policies. Match creation, deletion of accounts, and other privileged actions go through `security definer` functions with `set search_path = ''`.
