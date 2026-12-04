@@ -27,6 +27,3 @@ jest.mock('expo-linking', () => ({
   ...jest.requireActual('expo-linking'),
   createURL: (path) => `wgswiper://${path}`,
 }));
-
-// findBy*/waitFor default to 1 s, which is flaky when the whole suite runs in parallel on CI.
-require('@testing-library/react-native').configure({ asyncUtilTimeout: 5000 });

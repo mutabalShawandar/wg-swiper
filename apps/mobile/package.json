@@ -68,6 +68,9 @@
     "setupFiles": [
       "<rootDir>/__tests__/setup/jest.setup.js"
     ],
-    "resolver": "react-native-reanimated/jest/resolver"
+    "resolver": "react-native-reanimated/jest/resolver",
+    "setupFilesAfterEnv": [
+      "<rootDir>/__tests__/setup/jest.afterEnv.js"
+    ]
   }
 }
