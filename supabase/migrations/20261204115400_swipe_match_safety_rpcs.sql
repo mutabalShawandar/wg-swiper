@@ -18,7 +18,10 @@ $$;
 
 revoke all on function private.lock_pair(uuid, uuid) from public, anon, authenticated;
 
--- Shared by block() and report_user(): record the block and end any match.
+-- Shared by block() and report_user(): record the block, end any match, and
+-- turn the blocker's own like on the blocked user into a pass, so an unblock
+-- never revives it (only a new like from the blocker can match later). The
+-- blocked user's swipes are left alone: they must see no difference.
 -- No grants: only the definer RPCs below call it.
 create function private.apply_block(p_blocker uuid, p_blocked uuid)
 returns void
@@ -38,6 +41,12 @@ begin
    where user_a = least(p_blocker, p_blocked)
      and user_b = greatest(p_blocker, p_blocked)
      and unmatched_at is null;
+
+  update public.swipes
+     set direction = 'pass'
+   where swiper_id = p_blocker
+     and target_id = p_blocked
+     and direction = 'like';
 end;
 $$;
 
@@ -52,9 +61,9 @@ revoke all on function private.apply_block(uuid, uuid) from public, anon, authen
 -- If the TARGET blocked the caller, the swipe is recorded with the normal
 -- rules (same 23505 cases) but never matches and returns (false, null), so
 -- it looks exactly like "they never liked you back" and the block can't be
--- detected. After an unblock nothing is restored: a like the blocker gave
--- before blocking stays final (no match), so the pair only matches if the
--- former blocker had not swiped yet and now likes back of their own accord.
+-- detected from the response. After an unblock nothing is restored:
+-- blocking turned the blocker's like into a pass (apply_block), so the pair
+-- only matches if the former blocker actively likes again.
 create function private.swipe(p_target uuid, p_direction public.swipe_direction)
 returns table (matched boolean, match_id uuid)
 language plpgsql
