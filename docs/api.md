@@ -310,6 +310,12 @@ const { data } = await supabase.rpc('get_discovery_feed', { p_limit: 20, p_curso
 ### `get_matches() returns table (match_id uuid, matched_at timestamptz, profile_id uuid, role user_role, display_name text, age int, bio text, tag_slugs text[], photo_paths text[])`
 The caller's **active** matches, newest first, with the other person's card (same privacy rules; no location, distance, birthdate or email). Errors: `42501` not authenticated.
 
+**Mobile client (#42).** `apps/mobile/src/features/discover` (`useDiscoverFeed`/`useSwipe`, `api.ts`, `schema.ts`) wires the Discover screen to the two RPCs above, replacing the earlier mock-data placeholder from #13. A few mapping notes for anyone touching the contract later:
+- `listings` has no `title` column (there isn't one in `public.listings`); the mobile card's heading is synthesized client-side from `wg_type` + place instead. Only the **nearest** of up to 5 listings on a host card is shown for now (no in-card carousel).
+- `tag_slugs` labels come from the `lifestyle_tags` catalog (`label_de`/`label_en`, fetched once via `@/features/profile`'s `useLifestyleTags()`), not an app-side i18n dictionary -- the mock-data card types had invented their own fixed tag/`wg_type` enums that didn't match the real ones (`WG_TYPES` in `@/features/profile`), which is also now fixed.
+- Only each card's **cover photo** is signed (a host card's cover is its nearest listing's own `listing-photos`, not the host's `profile-photos` selfie; no fallback between the two if the listing has none yet -- the card just shows the placeholder).
+- Pagination: `p_cursor` from the last row of a page is kept as a TanStack Query `useInfiniteQuery` page param; the client fetches the next page once 3 or fewer cards remain in the deck, not only once it's empty.
+
 ## Chat (messages) (#34)
 
 Minimal chat MVP DB side. **No realtime** tonight: the client polls (e.g. `GROUP BY match_id` on `get_matches()`'s ids, or poll each open conversation with `created_at > <last seen>`); realtime subscriptions are a later task.
