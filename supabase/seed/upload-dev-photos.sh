@@ -36,12 +36,12 @@ trap 'rm -f "$TMP_JPG"' EXIT
 printf '%s' "$PLACEHOLDER_B64" | base64 -d > "$TMP_JPG"
 
 PATHS=(
-  "profile-photos/aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa/0.jpg"
-  "profile-photos/aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa/1.jpg"
-  "profile-photos/bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb/0.jpg"
-  "profile-photos/bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb/1.jpg"
-  "listing-photos/cccccccc-cccc-cccc-cccc-cccccccccccc/0.jpg"
-  "listing-photos/cccccccc-cccc-cccc-cccc-cccccccccccc/1.jpg"
+  "profile-photos/081f6002-5590-4de7-8e62-99e0a48a5ff9/0.jpg"
+  "profile-photos/081f6002-5590-4de7-8e62-99e0a48a5ff9/1.jpg"
+  "profile-photos/af475940-c1aa-4d61-acc6-f39a9e2afe3f/0.jpg"
+  "profile-photos/af475940-c1aa-4d61-acc6-f39a9e2afe3f/1.jpg"
+  "listing-photos/905cadd0-cf02-4b71-b5ce-ad96c27eaf66/0.jpg"
+  "listing-photos/905cadd0-cf02-4b71-b5ce-ad96c27eaf66/1.jpg"
 )
 
 for object_path in "${PATHS[@]}"; do
