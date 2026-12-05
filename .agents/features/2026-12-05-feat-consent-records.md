@@ -2,7 +2,7 @@
 title: Consent records (18+, terms, privacy) stored server-side
 type: feature
 branch: feat/consent-records
-pr: <filled in after opening the PR>
+pr: https://github.com/mutabalShawandar/wg-swiper/pull/51
 status: done
 date: 2026-12-05
 security: pending
