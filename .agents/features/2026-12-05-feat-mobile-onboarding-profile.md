@@ -5,7 +5,7 @@ branch: feat/mobile-onboarding-profile
 pr: https://github.com/mutabalShawandar/wg-swiper/pull/29
 status: done
 date: 2026-12-05
-security: pending
+security: SAFE @ 18e58d2b08d0a9188bf9fa766badcddab6241a98
 ---
 <!-- Public repo. Names only, never values: no keys, tokens, URLs with secrets, logs, emails or personal data. -->
 

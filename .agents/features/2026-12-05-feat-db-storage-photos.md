@@ -2,10 +2,10 @@
 title: Storage buckets, policies, photo cleanup and dev seed accounts
 type: feature
 branch: feat/db-storage-photos
-pr: <filled in PR description>
+pr: https://github.com/mutabalShawandar/wg-swiper/pull/27
 status: done
 date: 2026-12-05
-security: pending
+security: SAFE @ 0d0759d5a40fe3436481a46012fa91b78459a971
 ---
 <!-- Public repo. Names only, never values: no keys, tokens, URLs with secrets, logs, emails or personal data. -->
 
