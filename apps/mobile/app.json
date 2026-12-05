@@ -19,7 +19,9 @@
           "photosPermission": "WG Swiper braucht Zugriff auf deine Fotos, damit du ein Profilfoto auswählen kannst.",
           "cameraPermission": "WG Swiper braucht Zugriff auf deine Kamera, damit du ein Profilfoto aufnehmen kannst."
         }
-      ]
+      ],
+      "expo-splash-screen",
+      "expo-status-bar"
     ],
     "experiments": {
       "typedRoutes": true
