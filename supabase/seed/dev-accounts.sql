@@ -33,12 +33,12 @@ insert into auth.users (
   confirmation_token, recovery_token, email_change_token_new, email_change,
   raw_app_meta_data, raw_user_meta_data, created_at, updated_at
 ) values
-  ('00000000-0000-0000-0000-000000000000', 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa',
+  ('00000000-0000-0000-0000-000000000000', '081f6002-5590-4de7-8e62-99e0a48a5ff9',
    'authenticated', 'authenticated', 'seeker.test@wg-swiper.local',
    extensions.crypt('wg-swiper-local-seed-2026', extensions.gen_salt('bf')), now(),
    '', '', '', '',
    '{"provider":"email","providers":["email"]}'::jsonb, '{}'::jsonb, now(), now()),
-  ('00000000-0000-0000-0000-000000000000', 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb',
+  ('00000000-0000-0000-0000-000000000000', 'af475940-c1aa-4d61-acc6-f39a9e2afe3f',
    'authenticated', 'authenticated', 'host.test@wg-swiper.local',
    extensions.crypt('wg-swiper-local-seed-2026', extensions.gen_salt('bf')), now(),
    '', '', '', '',
@@ -46,11 +46,11 @@ insert into auth.users (
 on conflict (id) do nothing;
 
 insert into auth.identities (provider_id, user_id, identity_data, provider, created_at, updated_at, last_sign_in_at) values
-  ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa',
-   '{"sub":"aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa","email":"seeker.test@wg-swiper.local","email_verified":true}'::jsonb,
+  ('081f6002-5590-4de7-8e62-99e0a48a5ff9', '081f6002-5590-4de7-8e62-99e0a48a5ff9',
+   '{"sub":"081f6002-5590-4de7-8e62-99e0a48a5ff9","email":"seeker.test@wg-swiper.local","email_verified":true}'::jsonb,
    'email', now(), now(), now()),
-  ('bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb', 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb',
-   '{"sub":"bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb","email":"host.test@wg-swiper.local","email_verified":true}'::jsonb,
+  ('af475940-c1aa-4d61-acc6-f39a9e2afe3f', 'af475940-c1aa-4d61-acc6-f39a9e2afe3f',
+   '{"sub":"af475940-c1aa-4d61-acc6-f39a9e2afe3f","email":"host.test@wg-swiper.local","email_verified":true}'::jsonb,
    'email', now(), now(), now())
 on conflict (provider_id, provider) do nothing;
 
@@ -61,7 +61,7 @@ update public.profiles
        bio = 'Looking for a friendly WG in Berlin, ideally close to the U-Bahn.',
        role = 'seeker',
        onboarding_done = true
- where id = 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa';
+ where id = '081f6002-5590-4de7-8e62-99e0a48a5ff9';
 
 update public.profiles
    set display_name = 'Host Test',
@@ -69,26 +69,26 @@ update public.profiles
        bio = 'Renting out a sunny room in a relaxed 3-person flatshare.',
        role = 'host',
        onboarding_done = true
- where id = 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb';
+ where id = 'af475940-c1aa-4d61-acc6-f39a9e2afe3f';
 
 insert into public.profile_tags (profile_id, tag_slug) values
-  ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'non_smoker'),
-  ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'vegetarian'),
-  ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'night_owl'),
-  ('bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb', 'non_smoker'),
-  ('bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb', 'pet_friendly'),
-  ('bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb', 'cooking_together')
+  ('081f6002-5590-4de7-8e62-99e0a48a5ff9', 'non_smoker'),
+  ('081f6002-5590-4de7-8e62-99e0a48a5ff9', 'vegetarian'),
+  ('081f6002-5590-4de7-8e62-99e0a48a5ff9', 'night_owl'),
+  ('af475940-c1aa-4d61-acc6-f39a9e2afe3f', 'non_smoker'),
+  ('af475940-c1aa-4d61-acc6-f39a9e2afe3f', 'pet_friendly'),
+  ('af475940-c1aa-4d61-acc6-f39a9e2afe3f', 'cooking_together')
 on conflict (profile_id, tag_slug) do nothing;
 
 insert into public.seeker_prefs (profile_id, city, radius_km, budget_min, budget_max, preferred_wg_types) values
-  ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'Berlin', 15, 300, 700, array['studenten_wg', 'gemischte_wg']::public.wg_type[])
+  ('081f6002-5590-4de7-8e62-99e0a48a5ff9', 'Berlin', 15, 300, 700, array['studenten_wg', 'gemischte_wg']::public.wg_type[])
 on conflict (profile_id) do nothing;
 
 insert into public.listings (
   id, host_id, city, district, plz, location, rent_cold, rent_warm, room_size,
   furnished, available_from, wg_size, wg_type, anmeldung, description
 ) values (
-  'cccccccc-cccc-cccc-cccc-cccccccccccc', 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb',
+  '905cadd0-cf02-4b71-b5ce-ad96c27eaf66', 'af475940-c1aa-4d61-acc6-f39a9e2afe3f',
   'Berlin', 'Friedrichshain', '10243', 'SRID=4326;POINT(13.45 52.51)',
   450, 580, 18.0, true, '2027-01-01', 3, 'gemischte_wg', true,
   'Helles Zimmer in ruhiger 3er-WG, 2 Minuten zur S-Bahn.'
@@ -96,22 +96,22 @@ insert into public.listings (
 on conflict (id) do nothing;
 
 insert into public.profile_photos (profile_id, path, position) values
-  ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa/0.jpg', 0),
-  ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa/1.jpg', 1),
-  ('bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb', 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb/0.jpg', 0),
-  ('bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb', 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb/1.jpg', 1)
+  ('081f6002-5590-4de7-8e62-99e0a48a5ff9', '081f6002-5590-4de7-8e62-99e0a48a5ff9/0.jpg', 0),
+  ('081f6002-5590-4de7-8e62-99e0a48a5ff9', '081f6002-5590-4de7-8e62-99e0a48a5ff9/1.jpg', 1),
+  ('af475940-c1aa-4d61-acc6-f39a9e2afe3f', 'af475940-c1aa-4d61-acc6-f39a9e2afe3f/0.jpg', 0),
+  ('af475940-c1aa-4d61-acc6-f39a9e2afe3f', 'af475940-c1aa-4d61-acc6-f39a9e2afe3f/1.jpg', 1)
 on conflict (path) do nothing;
 
 insert into public.listing_photos (listing_id, path, position) values
-  ('cccccccc-cccc-cccc-cccc-cccccccccccc', 'cccccccc-cccc-cccc-cccc-cccccccccccc/0.jpg', 0),
-  ('cccccccc-cccc-cccc-cccc-cccccccccccc', 'cccccccc-cccc-cccc-cccc-cccccccccccc/1.jpg', 1)
+  ('905cadd0-cf02-4b71-b5ce-ad96c27eaf66', '905cadd0-cf02-4b71-b5ce-ad96c27eaf66/0.jpg', 0),
+  ('905cadd0-cf02-4b71-b5ce-ad96c27eaf66', '905cadd0-cf02-4b71-b5ce-ad96c27eaf66/1.jpg', 1)
 on conflict (path) do nothing;
 
 insert into storage.objects (bucket_id, name) values
-  ('profile-photos', 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa/0.jpg'),
-  ('profile-photos', 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa/1.jpg'),
-  ('profile-photos', 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb/0.jpg'),
-  ('profile-photos', 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb/1.jpg'),
-  ('listing-photos', 'cccccccc-cccc-cccc-cccc-cccccccccccc/0.jpg'),
-  ('listing-photos', 'cccccccc-cccc-cccc-cccc-cccccccccccc/1.jpg')
+  ('profile-photos', '081f6002-5590-4de7-8e62-99e0a48a5ff9/0.jpg'),
+  ('profile-photos', '081f6002-5590-4de7-8e62-99e0a48a5ff9/1.jpg'),
+  ('profile-photos', 'af475940-c1aa-4d61-acc6-f39a9e2afe3f/0.jpg'),
+  ('profile-photos', 'af475940-c1aa-4d61-acc6-f39a9e2afe3f/1.jpg'),
+  ('listing-photos', '905cadd0-cf02-4b71-b5ce-ad96c27eaf66/0.jpg'),
+  ('listing-photos', '905cadd0-cf02-4b71-b5ce-ad96c27eaf66/1.jpg')
 on conflict do nothing;
