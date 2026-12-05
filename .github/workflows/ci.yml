@@ -1,0 +1,93 @@
+name: CI
+
+# PRs against main are what matter (see CLAUDE.md: everything lands via a
+# branch + PR); pushes to main are included too so a direct admin merge still
+# gets checked, but that path should be rare since main only changes via PR.
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+# Least privilege: nothing in this workflow pushes commits, comments on PRs,
+# or calls any API that needs more than reading the checked-out code.
+permissions:
+  contents: read
+
+jobs:
+  mobile:
+    name: Mobile (lint, typecheck, test, audit)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: apps/mobile
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: apps/mobile/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Test
+        run: npm test -- --ci
+
+      # Per issue #16: production-dependency vulnerabilities at high/critical
+      # severity should fail CI. This is expected to fail until #16 lands
+      # (pre-existing cross-spawn/ws advisories) - that is the point of
+      # adding it now rather than waiting for #16 to merge first.
+      - name: Audit (production dependencies, high+ severity)
+        run: npm audit --omit=dev --audit-level=high
+
+  database:
+    name: Database (reset, pgTAP, lint)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # No `version` input: this reads the `supabase` devDependency version
+      # from the root package-lock.json, so CI uses the same CLI version as
+      # local dev instead of drifting to "latest".
+      - name: Setup Supabase CLI
+        uses: supabase/setup-cli@689adcfb80d947100a1eab127289b97d1fb07b13 # v3.2.0
+
+      # No --network-id local-network here (unlike the npm db:* scripts for
+      # local dev). That flag exists to keep the local stack loopback-only
+      # because a plain `supabase start` binds 0.0.0.0 and the local MCP has
+      # no auth - the concern is another device on the same LAN/coworking
+      # Wi-Fi, or another process on a shared dev machine, reaching it. A
+      # GitHub-hosted runner is a single-tenant, ephemeral VM with no inbound
+      # access from the internet and nothing else sharing it, so that threat
+      # model doesn't apply here, and there's no "shared local stack" to
+      # protect from a second `supabase start` the way worktrees share one
+      # on a dev machine. Using the default network keeps the job simple.
+      - name: Start Supabase
+        run: supabase start
+
+      - name: Reset database (apply migrations + seed)
+        run: supabase db reset
+
+      - name: Run pgTAP tests
+        run: supabase test db
+
+      - name: Lint database schema
+        run: supabase db lint
