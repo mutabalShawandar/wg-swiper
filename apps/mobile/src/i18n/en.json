@@ -133,5 +133,112 @@
       "quiet": "Quiet",
       "social": "Social"
     }
+  },
+  "wgType": {
+    "zweck_wg": "Purpose-built flatshare",
+    "studenten_wg": "Student flatshare",
+    "berufstaetigen_wg": "Working-professionals flatshare",
+    "azubi_wg": "Apprentice flatshare",
+    "gemischte_wg": "Mixed flatshare"
+  },
+  "profile": {
+    "title": "Your profile",
+    "loading": "Loading …",
+    "loadError": "Your profile could not be loaded.",
+    "retry": "Try again",
+    "save": "Save",
+    "saved": "Saved.",
+    "saveError": "Saving failed. Please try again.",
+    "basics": {
+      "title": "Basics",
+      "displayName": "Display name",
+      "bio": "About me",
+      "birthdate": "Date of birth",
+      "birthdateMissing": "Not set yet",
+      "birthdateLocked": "Date of birth cannot be changed after onboarding."
+    },
+    "tags": {
+      "title": "Lifestyle tags",
+      "label": "Lifestyle tags",
+      "loadError": "Tags could not be loaded.",
+      "empty": "No tags available."
+    },
+    "seekerPrefs": {
+      "title": "Search preferences",
+      "city": "City",
+      "budgetMax": "Budget up to (€ incl. bills)",
+      "moveInFrom": "Move-in from (optional)",
+      "moveInFromPlaceholder": "YYYY-MM-DD"
+    },
+    "wgType": {
+      "label": "WG-type preference",
+      "anyHint": "No selection = any WG type."
+    },
+    "photos": {
+      "title": "Photos",
+      "empty": "No photos yet.",
+      "loadError": "Photos could not be loaded.",
+      "uploadError": "Upload failed. Please try again.",
+      "deleteError": "Delete failed. Please try again.",
+      "reorderError": "Reordering failed. Please try again.",
+      "permissionDenied": "A photo can't be picked without access.",
+      "limitReached": "Maximum of 6 photos.",
+      "addFromLibrary": "Choose from photos",
+      "takePhoto": "Take photo",
+      "mainPhoto": "Main photo",
+      "photoLabel": "Photo {{position}}",
+      "moveEarlier": "Move photo {{position}} earlier",
+      "moveLater": "Move photo {{position}} later",
+      "delete": "Delete photo {{position}}"
+    },
+    "validation": {
+      "displayNameRequired": "Please enter a display name.",
+      "displayNameTooLong": "The display name can be at most 50 characters long.",
+      "bioTooLong": "The text can be at most 500 characters long.",
+      "cityRequired": "Please enter a city.",
+      "cityTooLong": "The city can be at most 80 characters long.",
+      "budgetRange": "Please enter an amount between 0 and 10000 €.",
+      "birthdateFormat": "Please enter your date of birth as YYYY-MM-DD.",
+      "birthdateInvalid": "Please enter a valid date.",
+      "birthdateUnder18": "You must be at least 18 years old.",
+      "dateFormat": "Please enter the date as YYYY-MM-DD.",
+      "dateInvalid": "Please enter a valid date."
+    }
+  },
+  "onboarding": {
+    "progress": "Step {{current}} of {{total}}",
+    "back": "Back",
+    "next": "Next",
+    "finish": "Finish",
+    "saveError": "Saving failed. Please try again.",
+    "finishError": "Setting up your profile failed. Please try again.",
+    "basics": {
+      "role": "I am …",
+      "roleOption": {
+        "seeker": "Looking for a room",
+        "host": "Offering a room"
+      },
+      "displayName": "Display name",
+      "birthdate": "Date of birth",
+      "birthdatePlaceholder": "YYYY-MM-DD"
+    },
+    "validation": {
+      "roleRequired": "Please choose an option."
+    },
+    "prefs": {
+      "intro": "So we can show you matching suggestions."
+    },
+    "tags": {
+      "intro": "Pick tags that describe you (optional)."
+    },
+    "photos": {
+      "intro": "Add a profile photo (optional, you can do this later)."
+    },
+    "step": {
+      "basics": { "title": "Let's get started" },
+      "prefs": { "title": "Search preferences" },
+      "tags": { "title": "Lifestyle" },
+      "photos": { "title": "Photo" }
+    }
   }
 }

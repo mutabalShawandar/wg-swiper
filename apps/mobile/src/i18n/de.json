@@ -133,5 +133,112 @@
       "quiet": "Ruhig",
       "social": "Gesellig"
     }
+  },
+  "wgType": {
+    "zweck_wg": "Zweck-WG",
+    "studenten_wg": "Studenten-WG",
+    "berufstaetigen_wg": "Berufstätigen-WG",
+    "azubi_wg": "Azubi-WG",
+    "gemischte_wg": "Gemischte WG"
+  },
+  "profile": {
+    "title": "Dein Profil",
+    "loading": "Wird geladen …",
+    "loadError": "Dein Profil konnte nicht geladen werden.",
+    "retry": "Erneut versuchen",
+    "save": "Speichern",
+    "saved": "Gespeichert.",
+    "saveError": "Speichern fehlgeschlagen. Bitte versuche es erneut.",
+    "basics": {
+      "title": "Angaben",
+      "displayName": "Anzeigename",
+      "bio": "Über mich",
+      "birthdate": "Geburtsdatum",
+      "birthdateMissing": "Noch nicht angegeben",
+      "birthdateLocked": "Das Geburtsdatum kann nach der Einrichtung nicht mehr geändert werden."
+    },
+    "tags": {
+      "title": "Lifestyle-Tags",
+      "label": "Lifestyle-Tags",
+      "loadError": "Tags konnten nicht geladen werden.",
+      "empty": "Keine Tags verfügbar."
+    },
+    "seekerPrefs": {
+      "title": "Suchpräferenzen",
+      "city": "Stadt",
+      "budgetMax": "Budget bis (€ warm)",
+      "moveInFrom": "Einzug ab (optional)",
+      "moveInFromPlaceholder": "JJJJ-MM-TT"
+    },
+    "wgType": {
+      "label": "WG-Typ-Präferenz",
+      "anyHint": "Keine Auswahl = jeder WG-Typ."
+    },
+    "photos": {
+      "title": "Fotos",
+      "empty": "Noch keine Fotos.",
+      "loadError": "Fotos konnten nicht geladen werden.",
+      "uploadError": "Hochladen fehlgeschlagen. Bitte versuche es erneut.",
+      "deleteError": "Löschen fehlgeschlagen. Bitte versuche es erneut.",
+      "reorderError": "Sortieren fehlgeschlagen. Bitte versuche es erneut.",
+      "permissionDenied": "Ohne Zugriff kann kein Foto ausgewählt werden.",
+      "limitReached": "Maximal 6 Fotos.",
+      "addFromLibrary": "Aus Fotos wählen",
+      "takePhoto": "Foto aufnehmen",
+      "mainPhoto": "Hauptfoto",
+      "photoLabel": "Foto {{position}}",
+      "moveEarlier": "Foto {{position}} nach vorn verschieben",
+      "moveLater": "Foto {{position}} nach hinten verschieben",
+      "delete": "Foto {{position}} löschen"
+    },
+    "validation": {
+      "displayNameRequired": "Bitte gib einen Anzeigenamen ein.",
+      "displayNameTooLong": "Der Anzeigename darf höchstens 50 Zeichen lang sein.",
+      "bioTooLong": "Der Text darf höchstens 500 Zeichen lang sein.",
+      "cityRequired": "Bitte gib eine Stadt ein.",
+      "cityTooLong": "Der Ort darf höchstens 80 Zeichen lang sein.",
+      "budgetRange": "Bitte gib einen Betrag zwischen 0 und 10000 € ein.",
+      "birthdateFormat": "Bitte gib das Geburtsdatum im Format JJJJ-MM-TT ein.",
+      "birthdateInvalid": "Bitte gib ein gültiges Datum ein.",
+      "birthdateUnder18": "Du musst mindestens 18 Jahre alt sein.",
+      "dateFormat": "Bitte gib das Datum im Format JJJJ-MM-TT ein.",
+      "dateInvalid": "Bitte gib ein gültiges Datum ein."
+    }
+  },
+  "onboarding": {
+    "progress": "Schritt {{current}} von {{total}}",
+    "back": "Zurück",
+    "next": "Weiter",
+    "finish": "Fertig",
+    "saveError": "Speichern fehlgeschlagen. Bitte versuche es erneut.",
+    "finishError": "Einrichtung fehlgeschlagen. Bitte versuche es erneut.",
+    "basics": {
+      "role": "Ich bin …",
+      "roleOption": {
+        "seeker": "Auf Zimmersuche",
+        "host": "Biete ein Zimmer an"
+      },
+      "displayName": "Anzeigename",
+      "birthdate": "Geburtsdatum",
+      "birthdatePlaceholder": "JJJJ-MM-TT"
+    },
+    "validation": {
+      "roleRequired": "Bitte wähle eine Option."
+    },
+    "prefs": {
+      "intro": "Damit wir passende Vorschläge zeigen können."
+    },
+    "tags": {
+      "intro": "Wähle Tags, die zu dir passen (optional)."
+    },
+    "photos": {
+      "intro": "Füge ein Profilfoto hinzu (optional, du kannst es später nachholen)."
+    },
+    "step": {
+      "basics": { "title": "Los geht's" },
+      "prefs": { "title": "Suchpräferenzen" },
+      "tags": { "title": "Lifestyle" },
+      "photos": { "title": "Foto" }
+    }
   }
 }
