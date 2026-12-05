@@ -115,3 +115,15 @@ insert into storage.objects (bucket_id, name) values
   ('listing-photos', '905cadd0-cf02-4b71-b5ce-ad96c27eaf66/0.jpg'),
   ('listing-photos', '905cadd0-cf02-4b71-b5ce-ad96c27eaf66/1.jpg')
 on conflict do nothing;
+
+-- Mutual like + the resulting match, inserted directly (not via the `swipe()` RPC, which
+-- requires an authenticated session) so the two accounts have a real match to test chat
+-- with immediately, independent of whether swiping itself works yet in the client (#42).
+insert into public.swipes (swiper_id, target_id, direction) values
+  ('081f6002-5590-4de7-8e62-99e0a48a5ff9', 'af475940-c1aa-4d61-acc6-f39a9e2afe3f', 'like'),
+  ('af475940-c1aa-4d61-acc6-f39a9e2afe3f', '081f6002-5590-4de7-8e62-99e0a48a5ff9', 'like')
+on conflict (swiper_id, target_id) do nothing;
+
+insert into public.matches (user_a, user_b) values
+  ('081f6002-5590-4de7-8e62-99e0a48a5ff9', 'af475940-c1aa-4d61-acc6-f39a9e2afe3f')
+on conflict (user_a, user_b) do nothing;
