@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "supabase-local": {
+      "type": "http",
+      "url": "http://localhost:54321/mcp"
+    },
+    "supabase": {
+      "type": "http",
+      "url": "https://mcp.supabase.com/mcp?project_ref=<YOUR_PROD_PROJECT_REF>&read_only=true&features=docs,development"
+    }
+  }
+}

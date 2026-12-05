@@ -83,3 +83,15 @@ Verified 2026-12-04 (CLI v3.0.0): `http://localhost:54321/mcp` answers MCP JSON-
 - **On Windows this mitigation is incomplete** — see "Loopback-only network" above: even with `local-network` active, the port is still reachable from the LAN via `0.0.0.0`/`::` because of a Docker Desktop host-forwarder limitation, not an MCP setting. The Windows Firewall rule documented there is the real mitigation on Windows; the network alone is not sufficient.
 - Keep manual tool approval on in your MCP client.
 - Useful for the security gate: `get_advisors` with `{"type":"security"}` runs the Supabase security advisor against the local DB.
+
+## `.mcp.json` (committed, WP 0.4 / issue #8)
+The repo root `.mcp.json` is committed and defines two servers, matching the table in `docs/PLAN.md` ("Local development & MCP"):
+- `supabase-local` → `http://localhost:54321/mcp`, full dev permissions (no `features`/`read_only` restriction — see "Local MCP" above for why this is safe only because it's local-only and loopback-bound).
+- `supabase` (cloud/prod) → scoped with `read_only=true&features=docs,development`. Deliberately **no** `database`, `debugging`, `account`, `functions` or `branching` features against prod.
+
+**Before this works against a real cloud project, the repo owner still needs to:**
+1. Replace the placeholder `<YOUR_PROD_PROJECT_REF>` in the `supabase` entry's URL with the real Supabase Cloud project ref (none exists yet). `project_ref` itself is not a secret and is fine to commit once it's real.
+2. Authenticate the `supabase` (cloud) entry via OAuth in their own MCP client — an agent cannot and must not do this, and must never put a personal access token in this file.
+3. Confirm locally that their MCP client (Claude Code or otherwise) actually loads this `.mcp.json` correctly and that `supabase-local` still connects to the running local stack.
+
+No `supabase-staging` entry yet — add one only once a staging project exists (see `docs/PLAN.md`).
