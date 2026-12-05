@@ -355,6 +355,8 @@ const { data, error } = await supabase
 
 Errors: `42501` not a participant, match not found/unknown id, match no longer active (unmatched or blocked by either side), or trying to set another user's `sender_id`; `23514` empty, whitespace-only, or over 2000 chars; `23503` unknown `match_id` (FK). There is no dedicated "send" RPC error table because there is no RPC — all of the above surface as ordinary PostgREST insert errors on `messages`.
 
+**Mobile client (#35).** `apps/mobile/src/features/chat` and `.../matches` implement the above: `ThreadScreen` polls `useMessages` (plain `select`, `MESSAGE_POLL_INTERVAL_MS` = 4s, stops on unmount — no realtime yet, matching "No realtime tonight" above) and sends through `useSendMessage` → `sendMessage()` (plain `insert`, `sender_id` omitted). The matches list only ever surfaces active matches (`get_matches()` already filters `unmatched_at is null`) and the client never sends `sender_id`, so in practice the only reachable `42501` on insert is the match ending (unmatch or block by either side) while the thread screen is open — a race, not a bug. `apps/mobile/src/features/chat/errors.ts` maps that one case to a specific `chat.errors.matchEnded` string instead of the generic `chat.sendError`; every other insert error still falls back to the generic message, since they shouldn't be reachable through normal navigation and a wrong specific message would be worse than a generic one.
+
 ## Internal helpers (not callable over the API)
 - `private.is_onboarded_as(p_role user_role) returns boolean`: security definer, used in policies; true when the caller finished onboarding with that role.
 - `private.lock_birthdate_after_onboarding()`: trigger function, no grants.
