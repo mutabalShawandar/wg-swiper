@@ -310,6 +310,51 @@ const { data } = await supabase.rpc('get_discovery_feed', { p_limit: 20, p_curso
 ### `get_matches() returns table (match_id uuid, matched_at timestamptz, profile_id uuid, role user_role, display_name text, age int, bio text, tag_slugs text[], photo_paths text[])`
 The caller's **active** matches, newest first, with the other person's card (same privacy rules; no location, distance, birthdate or email). Errors: `42501` not authenticated.
 
+## Chat (messages) (#34)
+
+Minimal chat MVP DB side. **No realtime** tonight: the client polls (e.g. `GROUP BY match_id` on `get_matches()`'s ids, or poll each open conversation with `created_at > <last seen>`); realtime subscriptions are a later task.
+
+**Write path.** Unlike swipes/matches/blocks, `messages` uses a **direct authenticated insert under RLS**, not a security-definer RPC: sending a message isn't a privileged cross-cutting operation (it only ever touches the sender's own row, same as a profile-photo upload — see `docs/api.md` "Storage (photos)"/#27), so there is nothing an RPC would add beyond what a `with check` can express. This matches tonight's storage work for the same reason, and keeps the pattern consistent with "RPC only when a write needs to touch rows the client has no business writing directly" (swipe/unmatch/block all mutate the *other* party's visibility too; a message insert never does).
+
+### `public.messages`
+| Column | Type | Notes |
+|---|---|---|
+| id | uuid PK | server-generated |
+| match_id | uuid | FK `matches`, cascade |
+| sender_id | uuid | FK `profiles`, cascade; defaults to `auth.uid()`, so omit it on insert |
+| body | text | 1-2000 chars; CHECK rejects empty/too-long **and** whitespace-only (so padding can't smuggle a longer raw body past the length check or an empty-looking message past the non-blank check) |
+| created_at | timestamptz | ordering; not client-writable |
+
+No update or delete grant at all: messages are immutable and undeletable in this MVP (edit/delete is a later feature, not in scope for #34).
+
+**RLS.**
+- **Select:** either participant of the referenced match (`auth.uid() in (matches.user_a, matches.user_b)`) can read **all** messages for that match, regardless of `unmatched_at`. History stays visible after an unmatch or a block — see "Unmatch/block and messaging" below.
+- **Insert:** requires `sender_id = auth.uid()` **and** the match exists, has the caller as a participant, **and** `unmatched_at is null` (still active). Column grant is `insert (match_id, sender_id, body)`; `id`/`created_at` are server-generated and not client-writable.
+
+### Unmatch/block and messaging
+P2's `matches` table (`.agents/decisions/2026-12-04-discovery-cards.md`, `docs/api.md` "Swipes, matches, blocks, reports") has exactly one "gone" state: `unmatched_at` set, written identically by `unmatch()`, `block()` and `report_user()` (via `apply_block`). There is no separate soft-delete or blocked flag — a blocked match *is* an unmatched match. Because of that, the messages insert policy's single condition `unmatched_at is null` already covers both cases: once either side unmatches or blocks the other, **neither** participant can send a new message through that match id again (a stale match id never lets messaging continue, by either party).
+
+**History after unmatch/block stays readable (deliberate default):** the select policy does not check `unmatched_at`, so both participants can still read everything already sent, the same way most chat apps keep history after unfriending/unmatching and only cut off new messages. There is no existing product decision to the contrary; this is consistent with the precedent P3 already set for profile/listing photos (`private.is_blocked_pair`'s comment in `20261205014704_storage_buckets_policies.sql`: "a match must keep seeing the other person's photos"). The messages already belong to both participants' own read history, so retroactively hiding them would be a product/mobile-UI choice (e.g. "archive" a blocked conversation client-side), not an RLS concern — flagged as a possible follow-up, not built here.
+
+### Client usage
+```ts
+// Send (direct insert; sender_id defaults to auth.uid(), omit it):
+const { data, error } = await supabase
+  .from('messages')
+  .insert({ match_id, body })
+  .select()
+  .single();
+
+// Poll a conversation (ascending, paginate with .gt('created_at', lastSeenIso) or range()):
+const { data, error } = await supabase
+  .from('messages')
+  .select('id, sender_id, body, created_at')
+  .eq('match_id', match_id)
+  .order('created_at', { ascending: true });
+```
+
+Errors: `42501` not a participant, match not found/unknown id, match no longer active (unmatched or blocked by either side), or trying to set another user's `sender_id`; `23514` empty, whitespace-only, or over 2000 chars; `23503` unknown `match_id` (FK). There is no dedicated "send" RPC error table because there is no RPC — all of the above surface as ordinary PostgREST insert errors on `messages`.
+
 ## Internal helpers (not callable over the API)
 - `private.is_onboarded_as(p_role user_role) returns boolean`: security definer, used in policies; true when the caller finished onboarding with that role.
 - `private.lock_birthdate_after_onboarding()`: trigger function, no grants.
