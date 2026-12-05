@@ -49,7 +49,9 @@ function main() {
   }
 
   const start = run('npx', ['supabase', 'start', '--network-id', NETWORK]);
-  process.exit(start.status ?? 0);
+  // spawnSync returns status: null if npx never spawned at all (e.g. not on PATH) --
+  // treat that as failure, not success.
+  process.exit(start.status ?? 1);
 }
 
 main();
