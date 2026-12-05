@@ -26,7 +26,7 @@ RLS (authenticated only; `anon` has no access): select and update own row only (
 - **Role gate.** Writes to `seeker_prefs` need an onboarded `seeker`; inserts/updates on `listings` need an onboarded `host` (via `private.is_onboarded_as`). Not onboarded or wrong role → `42501` ("new row violates row-level security policy"). Role is locked at onboarding, so a host never owns seeker prefs.
 - **Errors.** `23514` check violation, `23505` duplicate, `23503` unknown FK (e.g. tag), `23502` missing required column, `22P02` invalid enum value, `42501` not allowed.
 - **Geography.** `location` columns are `extensions.geography(Point, 4326)`. Write as EWKT text `'SRID=4326;POINT(<lon> <lat>)'` (longitude first). PostgREST returns it as hex EWKB; the owner app normally doesn't need to read it back.
-- **Photo paths** are storage object keys relative to the (P3) bucket: `<owner id>/<file>` with file `[A-Za-z0-9_-][A-Za-z0-9._-]{0,99}`, max 200 chars, no `..`, no leading `/`. Profile photos: first segment = `profile_id`; listing photos: first segment = `listing_id`. Storage buckets/policies are not set up yet (P3).
+- **Photo paths** are storage object keys relative to their bucket (see "Storage (photos)" below): `<owner id>/<file>` with file `[A-Za-z0-9_-][A-Za-z0-9._-]{0,99}`, max 200 chars, no `..`, no leading `/`. Profile photos: first segment = `profile_id`; listing photos: first segment = `listing_id`.
 
 ## Enums
 - `user_role`: `seeker` | `host`
@@ -155,6 +155,29 @@ Same for one listing's photos; the caller must own the listing (another host's l
 ```ts
 await supabase.rpc('reorder_listing_photos', { p_listing_id: listingId, p_photo_ids: [cover, second] });
 ```
+
+## Storage (photos) (#26)
+
+Two **private** buckets, `profile-photos` and `listing-photos`. Object names use the same `<owner id>/<file>` convention as `profile_photos.path`/`listing_photos.path` above (owner id = `profile_id` in `profile-photos`, `listing_id` in `listing-photos`); upload/download with `supabase.storage.from(bucket).upload(path, file)` / `.createSignedUrl(path)` / `.download(path)`, same client SDK as any Supabase Storage bucket. 5 MiB max per object, `image/jpeg` / `image/png` / `image/webp` only (bucket-level `allowed_mime_types`).
+
+**No `upload_profile_photo`/`delete_profile_photo` RPC.** An earlier placeholder contract assumed one; this diverges deliberately, because file bytes go through the Storage API/SDK directly (an RPC cannot carry a multipart upload), governed entirely by RLS policies on `storage.objects` (not an RPC) for authorization:
+- **Write** (insert/update/delete own objects): the caller must own the folder — `profile-photos`: first path segment = `auth.uid()`; `listing-photos`: first path segment must be a listing the caller hosts (`private.listing_host`). Same ownership rule as the `profile_photos`/`listing_photos` tables.
+- **Read**: the owner, or any authenticated user **not blocked** with the owner in either direction (`private.is_blocked_pair`, blocks only — unlike `private.is_hidden_pair`, swipe/match history does not gate a photo read, since a match must keep seeing the other person's photos). This mirrors, but is slightly wider than, the P2 discovery/match rules: once `get_discovery_feed`/`get_matches` decided a card (and its `photo_paths`) is visible to the caller, storage enforces the one bright-line boundary P2 cares about (blocks); it does not re-check budget/location/role fit, which only ever gated whether a card *appears*, not a privacy boundary in itself.
+- `anon` has no policies on either bucket (unchanged default: table grants exist, RLS blocks everything).
+
+**Upload flow** (both bucket types): upload the file to storage first, then insert the `profile_photos`/`listing_photos` row with the same `path` (table RLS/constraints from the sections above still apply; there is no FK between the row and the storage object, same as before #26). To replace a photo, delete the row (triggers remove the object, see below) and upload+insert again.
+
+**Cleanup on delete.** Deleting a `profile_photos`/`listing_photos` row (directly, or via `on delete cascade` from deleting the listing/profile/account) removes the matching `storage.objects` row via an `after delete` trigger (`private.cleanup_profile_photo_object` / `private.cleanup_listing_photo_object`, security definer, `set search_path = ''`, consistent with `complete_onboarding`/the P2 RPCs). **Known limitation:** this is a direct SQL delete on `storage.objects` (opted into via `storage.allow_delete_query`, which Supabase's `protect_delete` trigger otherwise blocks precisely because a raw metadata delete doesn't call the Storage API). It reliably removes the catalog row, but is not guaranteed to remove the underlying bytes from the storage backend — a follow-up (Storage API call from an edge function/cron, or a reconciliation job) would be needed for guaranteed blob removal. Not fixed here; flagged for the security review and for whoever picks up account deletion next.
+
+**New internal helpers** (not callable over the API, used only inside the storage policies above): `private.safe_uuid(text) returns uuid` (parses or returns null, never raises), `private.is_blocked_pair(uuid, uuid) returns boolean` (blocks only, security definer), `private.listing_host(uuid) returns uuid` (bypasses `listings` RLS, security definer).
+
+### Seed test accounts (local manual testing)
+Not auto-applied by `db reset`/`supabase test db` (several existing pgTAP tests count rows globally and would break if two permanent accounts were always present). After a reset, run by hand from the repo root:
+```
+PGPASSWORD=postgres psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" -f supabase/seed/dev-accounts.sql
+bash supabase/seed/upload-dev-photos.sh
+```
+Creates a fully onboarded seeker (`seeker.test@wg-swiper.local`) and host (`host.test@wg-swiper.local`), password `wg-swiper-local-seed-2026` for both, each with lifestyle tags and two profile photos; the host also has one listing with two listing photos. `upload-dev-photos.sh` uploads a small real placeholder JPEG to every seeded photo path (reading the API URL/service-role key from `supabase status`, nothing hardcoded) so the photos actually render — `dev-accounts.sql` alone only creates the `storage.objects` catalog rows, not real bytes.
 
 ## Swipes, matches, blocks, reports (P2)
 
@@ -292,5 +315,6 @@ The caller's **active** matches, newest first, with the other person's card (sam
 - `private.lock_birthdate_after_onboarding()`: trigger function, no grants.
 - `public.set_updated_at()`: trigger function; execute revoked from `public`, `anon`, `authenticated`.
 - P2, no grants at all (only the definer RPCs use them): `private.lock_pair(uuid, uuid)` (per-pair advisory lock), `private.apply_block(uuid, uuid)`, `private.coarse_distance_m(geography, geography)`, `private.distance_bucket_km(double precision)`, `private.listing_fits_prefs(listings, seeker_prefs)`, `private.is_hidden_pair(uuid, uuid)`, `private.age_years(date)`.
+- P3/#26, used inside the `storage.objects` RLS policies, granted to `authenticated` (policies run as the querying role, not the function owner): `private.safe_uuid(text) returns uuid`, `private.is_blocked_pair(uuid, uuid) returns boolean` (security definer), `private.listing_host(uuid) returns uuid` (security definer). No grants at all (only the cleanup triggers use them): `private.cleanup_profile_photo_object()`, `private.cleanup_listing_photo_object()` (both trigger functions, security definer).
 
 Convention: privileged (security definer) code goes in schema `private`; `public` exposes only security invoker wrappers. This keeps the Supabase security advisor clean.

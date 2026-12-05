@@ -1,4 +1,12 @@
 -- DEV ONLY. Applied by `supabase db reset` on the local stack; never run against prod.
 -- Intentionally empty: profiles are created by the auth.users trigger.
 -- Add fake users here via auth.users inserts when discovery work needs data.
+--
+-- Fixed test accounts for manual mobile testing (seeker.test@wg-swiper.local /
+-- host.test@wg-swiper.local) live in supabase/seed/dev-accounts.sql instead of
+-- here: they are NOT auto-applied by `db reset`/`supabase test db`, because
+-- they add rows that several existing pgTAP tests count globally (discovery
+-- feed paging, "trigger created profiles for both users", etc.) and would
+-- break them. Run them manually after a reset; see docs/api.md ("Seed test
+-- accounts").
 select 1;
