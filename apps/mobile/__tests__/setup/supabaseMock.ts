@@ -6,10 +6,23 @@ import type { AuthChangeEvent, Session } from '@supabase/supabase-js';
 type Listener = (event: AuthChangeEvent, session: Session | null) => void;
 type Result = { data: unknown; error: unknown };
 
+/**
+ * `get_consent_status()` default: fully consented, so tests that don't care about consent
+ * (most of the existing auth-guard/onboarding suite) see the same `needsOnboarding`/`ready`
+ * behaviour as before issue #22. Tests exercising the consent gate override this with
+ * `setRpcResult('get_consent_status', { data: [...], error: null })`.
+ */
+const FULLY_CONSENTED = ['terms', 'privacy', 'age_18_plus'].map((kind) => ({
+  kind,
+  current_version: 1,
+  consented_version: 1,
+  needs_consent: false,
+}));
+
 let listeners: Listener[] = [];
 let profileResult: Result = { data: null, error: null };
 let tableResults: Record<string, Result> = {};
-let rpcResults: Record<string, Result> = {};
+let rpcResults: Record<string, Result> = { get_consent_status: { data: FULLY_CONSENTED, error: null } };
 let storageResults: {
   upload: Result;
   remove: Result;
@@ -111,7 +124,7 @@ export function resetSupabaseMock() {
   listeners = [];
   profileResult = { data: null, error: null };
   tableResults = {};
-  rpcResults = {};
+  rpcResults = { get_consent_status: { data: FULLY_CONSENTED, error: null } };
   storageResults = {
     upload: { data: { path: 'mock' }, error: null },
     remove: { data: null, error: null },
@@ -143,6 +156,23 @@ export function setTableResult(table: string, result: Result) {
 
 export function setRpcResult(name: string, result: Result) {
   rpcResults[name] = result;
+}
+
+type ConsentStatusOverride = {
+  kind: 'terms' | 'privacy' | 'age_18_plus';
+  currentVersion?: number;
+  consentedVersion: number | null;
+};
+
+/** Convenience over `setRpcResult('get_consent_status', ...)` for the consent-gate tests. */
+export function setConsentStatus(overrides: ConsentStatusOverride[]) {
+  const data = overrides.map(({ kind, currentVersion = 1, consentedVersion }) => ({
+    kind,
+    current_version: currentVersion,
+    consented_version: consentedVersion,
+    needs_consent: consentedVersion !== currentVersion,
+  }));
+  rpcResults.get_consent_status = { data, error: null };
 }
 
 export const USER_ID = '00000000-0000-4000-8000-000000000001';

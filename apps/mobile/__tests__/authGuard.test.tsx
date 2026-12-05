@@ -12,6 +12,7 @@ import {
   emitAuth,
   fakeSession,
   resetSupabaseMock,
+  setConsentStatus,
   setProfile,
   supabase,
 } from './setup/supabaseMock';
@@ -24,6 +25,7 @@ function routes() {
     index: Index,
     '(auth)/_layout': StackLayout,
     '(auth)/sign-in': () => <Text>SIGN_IN_SCREEN</Text>,
+    consent: () => <Text>CONSENT_SCREEN</Text>,
     onboarding: () => <Text>ONBOARDING_SCREEN</Text>,
     '(tabs)/_layout': StackLayout,
     '(tabs)/discover': () => (
@@ -57,6 +59,32 @@ test('signed in but not onboarded users land on the onboarding placeholder', asy
   const router = await renderRouter(routes());
   expect(await screen.findByText('ONBOARDING_SCREEN')).toBeTruthy();
   expect(router.getPathname()).toBe('/onboarding');
+});
+
+test('signed in users who never consented land on the consent screen before onboarding', async () => {
+  supabase.auth.getSession.mockResolvedValue({ data: { session: fakeSession() }, error: null });
+  setProfile({ onboarding_done: false });
+  setConsentStatus([
+    { kind: 'terms', consentedVersion: null },
+    { kind: 'privacy', consentedVersion: null },
+    { kind: 'age_18_plus', consentedVersion: null },
+  ]);
+  const router = await renderRouter(routes());
+  expect(await screen.findByText('CONSENT_SCREEN')).toBeTruthy();
+  expect(router.getPathname()).toBe('/consent');
+});
+
+test('an already-onboarded user is sent back to consent once a document version changes', async () => {
+  supabase.auth.getSession.mockResolvedValue({ data: { session: fakeSession() }, error: null });
+  setProfile({ onboarding_done: true });
+  setConsentStatus([
+    { kind: 'terms', currentVersion: 2, consentedVersion: 1 },
+    { kind: 'privacy', consentedVersion: 1 },
+    { kind: 'age_18_plus', consentedVersion: 1 },
+  ]);
+  const router = await renderRouter(routes());
+  expect(await screen.findByText('CONSENT_SCREEN')).toBeTruthy();
+  expect(router.getPathname()).toBe('/consent');
 });
 
 test('onboarded users land in the tabs', async () => {

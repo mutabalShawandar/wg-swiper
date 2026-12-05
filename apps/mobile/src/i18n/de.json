@@ -1,7 +1,8 @@
 {
   "common": {
     "comingSoon": "Demnächst verfügbar",
-    "dismiss": "Schließen"
+    "dismiss": "Schließen",
+    "back": "Zurück"
   },
   "tabs": {
     "discover": "Entdecken",
@@ -28,8 +29,10 @@
       "subtitle": "Finde Menschen, mit denen du zusammenwohnen möchtest.",
       "adultNotice": "WG Swiper ist nur für Personen ab 18 Jahren. Dein Geburtsdatum fragen wir im nächsten Schritt ab.",
       "confirmAdult": "Ich bin mindestens 18 Jahre alt.",
-      "acceptTerms": "Ich akzeptiere die Nutzungsbedingungen (Entwurf, folgt vor dem Start).",
-      "acceptPrivacy": "Ich habe die Datenschutzerklärung gelesen (Entwurf, folgt vor dem Start).",
+      "acceptTerms": "Ich akzeptiere die Nutzungsbedingungen.",
+      "acceptPrivacy": "Ich habe die Datenschutzerklärung gelesen.",
+      "viewTerms": "Nutzungsbedingungen lesen",
+      "viewPrivacy": "Datenschutzerklärung lesen",
       "submit": "Registrieren",
       "checkEmail": "Fast geschafft: Bitte bestätige deine E-Mail-Adresse über den Link, den wir dir geschickt haben.",
       "toSignIn": "Schon ein Konto? Anmelden"
@@ -50,6 +53,16 @@
     "signOut": {
       "action": "Abmelden",
       "error": "Abmelden fehlgeschlagen. Bitte versuche es erneut."
+    },
+    "consent": {
+      "title": "Zustimmung bestätigen",
+      "subtitleNew": "Bevor es weitergeht, bestätige bitte noch einmal Folgendes.",
+      "subtitleUpdate": "Wir haben unsere Nutzungsbedingungen und/oder Datenschutzerklärung aktualisiert. Bitte bestätige sie erneut, um WG Swiper weiter zu nutzen.",
+      "submit": "Bestätigen und fortfahren",
+      "loadError": "Deine Zustimmungen konnten nicht geladen werden.",
+      "errors": {
+        "staleVersion": "Die Dokumente wurden gerade aktualisiert. Bitte versuche es erneut."
+      }
     },
     "onboarding": {
       "title": "Profil einrichten",
@@ -79,6 +92,84 @@
       "providerNotConfigured": "Diese Anmeldeart ist noch nicht eingerichtet. Bitte nutze vorerst deine E-Mail-Adresse.",
       "network": "Keine Verbindung zum Server. Prüfe deine Internetverbindung.",
       "generic": "Etwas ist schiefgelaufen. Bitte versuche es erneut."
+    }
+  },
+  "legal": {
+    "common": {
+      "draftTitle": "Entwurf – noch nicht rechtlich geprüft",
+      "draftNotice": "Dieser Text ist ein Entwurf von WG Swiper und wurde noch nicht von einer Anwältin oder einem Anwalt geprüft. Er dient als Vorschau vor dem Start und ist keine rechtsverbindliche Fassung."
+    },
+    "terms": {
+      "title": "Nutzungsbedingungen (Entwurf)",
+      "versionLabel": "Version 1 · Entwurf",
+      "sections": {
+        "scope": {
+          "heading": "Geltungsbereich",
+          "body": "WG Swiper ist eine App, die Kontakte für Wohngemeinschaften (WG) in Deutschland vermittelt: Zimmersuchende und Anbieter:innen können sich finden, matchen und chatten. Diese Nutzungsbedingungen regeln die Nutzung der App durch registrierte Nutzer:innen."
+        },
+        "eligibility": {
+          "heading": "Altersvoraussetzung",
+          "body": "Die Nutzung von WG Swiper ist nur Personen ab 18 Jahren erlaubt. Mit der Registrierung bestätigst du, dass du mindestens 18 Jahre alt bist. Besteht begründeter Zweifel, kann ein Altersnachweis verlangt werden; bei falschen Angaben kann das Konto gesperrt werden."
+        },
+        "accountAndConduct": {
+          "heading": "Konto und Verhalten",
+          "body": "Du bist für die Richtigkeit deiner Angaben und die Sicherheit deines Zugangs verantwortlich und darfst nur ein Konto für dich selbst führen. Zugangsdaten dürfen nicht an Dritte weitergegeben werden. Du bist für Inhalte verantwortlich, die du veröffentlichst (z. B. Profiltext, Fotos, Nachrichten)."
+        },
+        "safetyAndModeration": {
+          "heading": "Sicherheit und Moderation",
+          "body": "WG Swiper bietet Funktionen zum Melden, Blockieren und Beenden eines Matches. Belästigung, Fake-Profile, Spam, Betrug oder andere Verstöße gegen diese Bedingungen können je nach Schwere zu einer Verwarnung oder zur Sperrung des Kontos führen. Moderationsentscheidungen liegen im Ermessen von WG Swiper."
+        },
+        "termination": {
+          "heading": "Kündigung und Kontolöschung",
+          "body": "Du kannst die Nutzung jederzeit beenden; eine Funktion zur eigenständigen Kontolöschung ist in Vorbereitung. WG Swiper kann Konten bei Verstößen gegen diese Bedingungen sperren oder löschen."
+        },
+        "liability": {
+          "heading": "Haftung",
+          "body": "WG Swiper vermittelt lediglich Kontakte und übernimmt keine Garantie für Angaben, Eigenschaften oder das Verhalten anderer Nutzer:innen oder für das Zustandekommen oder den Erfolg einer Wohngemeinschaft. Die Haftung von WG Swiper ist, soweit gesetzlich zulässig, beschränkt."
+        },
+        "changes": {
+          "heading": "Änderungen dieser Bedingungen",
+          "body": "WG Swiper kann diese Bedingungen ändern, etwa wenn sich die App oder rechtliche Anforderungen ändern. Bei wesentlichen Änderungen wird eine neue Version veröffentlicht und du wirst beim nächsten Start der App erneut um deine Zustimmung gebeten, bevor du WG Swiper weiter nutzen kannst."
+        },
+        "contact": {
+          "heading": "Kontakt",
+          "body": "Fragen zu diesen Nutzungsbedingungen: legal@wg-swiper.example (Platzhalter – wird vor Veröffentlichung durch die echten Kontaktdaten des Betreibers ersetzt)."
+        }
+      }
+    },
+    "privacy": {
+      "title": "Datenschutzerklärung (Entwurf)",
+      "versionLabel": "Version 1 · Entwurf",
+      "sections": {
+        "controller": {
+          "heading": "Verantwortlicher",
+          "body": "Verantwortlich für die Datenverarbeitung ist der Betreiber von WG Swiper (vollständige Angaben werden vor Veröffentlichung ergänzt). Kontakt für Datenschutzfragen: privacy@wg-swiper.example (Platzhalter)."
+        },
+        "dataCollected": {
+          "heading": "Erhobene Daten",
+          "body": "Wir erheben: Konto­daten (E-Mail, Passwort als Hash); Profildaten (Anzeigename, Geburtsdatum, Rolle, Bio, Fotos, Lifestyle-Tags); grobe Standortangaben (Stadt/Bezirk, ungefähre Entfernung – niemals der exakte Standort gegenüber anderen Nutzer:innen); Nutzungsdaten wie Swipes, Matches und Chatnachrichten; sowie Zustimmungsnachweise (diese Datensätze)."
+        },
+        "purpose": {
+          "heading": "Zweck der Verarbeitung",
+          "body": "Die Daten werden verarbeitet, um die Matching- und Chat-Funktion bereitzustellen, die Altersgrenze durchzusetzen, Sicherheit und Missbrauchsschutz (Melden/Blockieren) zu gewährleisten, mit dir zu Konto- und Supportanfragen zu kommunizieren und gesetzliche Pflichten zu erfüllen."
+        },
+        "legalBasis": {
+          "heading": "Rechtsgrundlage",
+          "body": "Für die Registrierung, die Altersbestätigung und optionale Funktionen stützen wir uns auf deine Einwilligung (Art. 6 Abs. 1 lit. a DSGVO). Für die Kernfunktionen der App stützen wir uns auf die Vertragserfüllung (lit. b) und für Sicherheit und Missbrauchsschutz auf unser berechtigtes Interesse (lit. f)."
+        },
+        "retention": {
+          "heading": "Speicherdauer",
+          "body": "Profil-, Match- und Nachrichtendaten werden gespeichert, solange dein Konto besteht, und nach einer Kontolöschung gemäß unseren Löschroutinen entfernt. Nachweise über erteilte Zustimmungen (diese Datensätze) werden davon ausgenommen und über die Kontolöschung hinaus so lange aufbewahrt, wie gesetzlich vorgeschrieben oder zur Rechtsverteidigung erforderlich, und danach gelöscht."
+        },
+        "rights": {
+          "heading": "Deine Rechte",
+          "body": "Du hast das Recht auf Auskunft, Berichtigung, Löschung, Einschränkung der Verarbeitung, Datenübertragbarkeit und Widerspruch sowie das Recht, eine erteilte Einwilligung jederzeit mit Wirkung für die Zukunft zu widerrufen. Außerdem kannst du dich bei einer Datenschutz-Aufsichtsbehörde beschweren."
+        },
+        "contact": {
+          "heading": "Kontakt",
+          "body": "Für Anfragen zu deinen Daten oder Rechten: privacy@wg-swiper.example (Platzhalter – wird vor Veröffentlichung durch die echten Kontaktdaten des Betreibers ersetzt)."
+        }
+      }
     }
   },
   "discover": {

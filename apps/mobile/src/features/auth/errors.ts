@@ -40,6 +40,10 @@ export function authErrorKey(error: unknown): string {
     case 'email_provider_disabled':
     case 'signup_disabled':
       return 'auth.errors.providerNotConfigured';
+    // record_consent() (docs/api.md "Consent (#22)"): the version sent is no longer current
+    // (e.g. a new document was published between loading the screen and submitting).
+    case 'P0004':
+      return 'auth.consent.errors.staleVersion';
   }
   if (message.includes('provider is not enabled') || message.includes('unsupported provider')) {
     return 'auth.errors.providerNotConfigured';
