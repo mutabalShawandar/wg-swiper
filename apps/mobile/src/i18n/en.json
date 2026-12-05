@@ -1,6 +1,7 @@
 {
   "common": {
-    "comingSoon": "Coming soon"
+    "comingSoon": "Coming soon",
+    "dismiss": "Dismiss"
   },
   "tabs": {
     "discover": "Discover",
@@ -89,7 +90,7 @@
     "empty": {
       "title": "That is all for now",
       "body": "You have seen every suggestion. Check back later.",
-      "restart": "Start over"
+      "restart": "Refresh"
     },
     "actions": {
       "like": "Like",
@@ -114,24 +115,18 @@
       "wgSize": "{{count}}-person flatshare",
       "availableFrom": "Available from {{date}}",
       "photoSeeker": "Profile photo of {{name}}",
-      "photoListing": "Photo of the room: {{title}}"
+      "photoListing": "Photo: {{heading}}",
+      "listingHeading": "{{wgType}} in {{place}}"
     },
-    "wgType": {
-      "student": "Student flatshare",
-      "professional": "Professionals flatshare",
-      "mixed": "Mixed flatshare",
-      "purpose": "Practical flatshare"
+    "errors": {
+      "sessionExpired": "Your session has expired. Please sign in again.",
+      "targetGone": "This profile is no longer available.",
+      "alreadySwiped": "You already reacted to this profile.",
+      "swipeFailed": "Your reaction could not be saved. Please try again."
     },
-    "tags": {
-      "nonSmoker": "Non-smoker",
-      "smoker": "Smoker",
-      "pets": "Pets",
-      "tidy": "Tidy",
-      "nightOwl": "Night owl",
-      "earlyBird": "Early bird",
-      "cookingTogether": "Cooking together",
-      "quiet": "Quiet",
-      "social": "Social"
+    "match": {
+      "title": "New match!",
+      "body": "You both liked each other. Check your Matches tab."
     }
   },
   "wgType": {
