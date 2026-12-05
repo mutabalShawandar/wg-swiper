@@ -68,6 +68,28 @@ export type Database = {
           },
         ];
       };
+      legal_documents: {
+        Row: {
+          id: string;
+          kind: Database["public"]["Enums"]["consent_document_kind"];
+          published_at: string;
+          version: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          id?: string;
+          kind: Database["public"]["Enums"]["consent_document_kind"];
+          published_at?: string;
+          version: number;
+        };
+        Update: {
+          id?: string;
+          kind?: Database["public"]["Enums"]["consent_document_kind"];
+          published_at?: string;
+          version?: number;
+        };
+        Relationships: [];
+      };
       lifestyle_tags: {
         Row: {
           category: string;
@@ -519,6 +541,42 @@ export type Database = {
           },
         ];
       };
+      user_consents: {
+        Row: {
+          consented_at: string;
+          document_kind: Database["public"]["Enums"]["consent_document_kind"];
+          document_version: number;
+          id: string;
+          method: Database["public"]["Enums"]["consent_method"];
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          consented_at?: string;
+          document_kind: Database["public"]["Enums"]["consent_document_kind"];
+          document_version: number;
+          id?: string;
+          method: Database["public"]["Enums"]["consent_method"];
+          user_id: string;
+        };
+        Update: {
+          consented_at?: string;
+          document_kind?: Database["public"]["Enums"]["consent_document_kind"];
+          document_version?: number;
+          id?: string;
+          method?: Database["public"]["Enums"]["consent_method"];
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "user_consents_known_document";
+            columns: ["document_kind", "document_version"];
+            isOneToOne: false;
+            referencedRelation: "legal_documents";
+            referencedColumns: ["kind", "version"];
+          },
+        ];
+      };
     };
     Views: {
       [_ in never]: never;
@@ -528,6 +586,15 @@ export type Database = {
       complete_onboarding: {
         Args: { p_role: Database["public"]["Enums"]["user_role"] };
         Returns: undefined;
+      };
+      get_consent_status: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          consented_version: number;
+          current_version: number;
+          kind: Database["public"]["Enums"]["consent_document_kind"];
+          needs_consent: boolean;
+        }[];
       };
       get_discovery_feed: {
         Args: { p_cursor?: string; p_limit?: number };
@@ -565,6 +632,14 @@ export type Database = {
           tag_slugs: string[];
         }[];
       };
+      record_consent: {
+        Args: {
+          p_method?: Database["public"]["Enums"]["consent_method"];
+          p_privacy_version: number;
+          p_terms_version: number;
+        };
+        Returns: undefined;
+      };
       reorder_listing_photos: {
         Args: { p_listing_id: string; p_photo_ids: string[] };
         Returns: undefined;
@@ -595,6 +670,8 @@ export type Database = {
       unmatch: { Args: { p_match: string }; Returns: undefined };
     };
     Enums: {
+      consent_document_kind: "terms" | "privacy" | "age_18_plus";
+      consent_method: "signup_checkbox" | "reconsent_checkbox";
       report_reason:
         | "fake_profile"
         | "inappropriate_content"
@@ -741,6 +818,8 @@ export const Constants = {
   },
   public: {
     Enums: {
+      consent_document_kind: ["terms", "privacy", "age_18_plus"],
+      consent_method: ["signup_checkbox", "reconsent_checkbox"],
       report_reason: [
         "fake_profile",
         "inappropriate_content",
