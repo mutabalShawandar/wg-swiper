@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-/** Matches the placeholder contract's `body` CHECK constraint (see `types.ts`). */
+/** Matches `messages_body_length`, the `body` CHECK constraint on `public.messages` (see `types.ts`). */
 export const MESSAGE_MAX_LENGTH = 2000;
 
 // Messages are i18n keys; the screen translates them.

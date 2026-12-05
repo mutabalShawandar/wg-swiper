@@ -72,30 +72,48 @@ security: pending
   same practical result for this screen. Documented in `useMessages.ts`; worth revisiting if a
   future change keeps the thread mounted across tab switches (e.g. if someone later adds
   realtime or a persistent mini-player-style header).
-- **Placeholder contract used, but cross-checked against the real thing.** `feat/chat-db`
-  (#34) hadn't opened a PR or touched `docs/api.md` when this branch started (`git log` on
-  `.worktrees/feat-chat-db` showed no commits past `main`). Built against the issue's documented
-  placeholder (`messages`: id, match_id, sender_id, body, created_at; direct insert; RLS scoped
-  to participants; body <= 2000 chars). While finishing up, the shared local Supabase DB already
-  had a real `messages` table (the other task's `db reset` had run against the shared stack) —
-  confirmed via `psql \d public.messages`: it matches the placeholder almost exactly, with one
-  extra condition this code doesn't need to replicate client-side: the insert RLS policy also
-  requires the match to be active (`unmatched_at IS NULL`); sending to an ended match will come
-  back as a generic RLS error, which `ThreadScreen` already surfaces via `chat.sendError`. Since
-  #34 still hadn't documented `docs/api.md` or opened a PR, this PR still ships against the
-  placeholder as instructed, not the live schema — **whoever lands #34's PR should double check
-  this feature still matches** (it should, since they match already) and update this file's
-  "Contracts" section / `docs/api.md` accordingly.
+- **Reconciled against the real, merged `messages` contract (post-rebase).** `#34` landed
+  (`20261205024127_chat_messages.sql`, merged via #36) and the orange-theme PR (#39) also merged
+  before this branch did; both are now ancestors after `git rebase origin/main` (clean, no
+  conflicts — this branch never touched `app.json`/theme files). Re-read the merged migration and
+  its pgTAP suite (`supabase/tests/messages.test.sql`, 38 assertions) column-by-column against
+  this branch's `types.ts`/`api.ts`/`schema.ts`: identical shape (`id, match_id, sender_id, body,
+  created_at`), identical `body` bounds (1-2000 chars, blank/whitespace-only rejected, trimmed
+  client-side before the length check so the UI's error and the DB's `23514` agree), `sender_id`
+  correctly omitted on insert (defaults to `auth.uid()`). `docs/api.md` ("Chat (messages) (#34)")
+  already documented the full real contract from the #36 PR itself, including the `unmatched_at`
+  interaction; added a short "Mobile client (#35)" paragraph there instead of rewriting it, since
+  the DB-side docs were already accurate. The one real difference, flagged by this branch from
+  the start, was the insert RLS policy's extra `unmatched_at is null` condition — see below for
+  the decision on it. Removed the "placeholder" framing from `types.ts`/`api.ts`/`schema.ts`'s
+  comments now that it's a confirmed-real contract, not a guess.
+- **Match-ended send failures get a specific message, not the generic one.** Sending into an
+  ended match (unmatch or block, either side — both clear `matches.unmatched_at` identically, see
+  `docs/api.md`) is rejected by `messages_insert_participant` with Postgres `42501`. Decided this
+  was worth a small, targeted improvement rather than leaving it as the generic
+  `chat.sendError`: `get_matches()` already filters to active matches and this client never sends
+  `sender_id`, so in normal use `42501` on insert can only mean the match ended while the thread
+  screen was open (a race, not a bug) — a specific message is accurate and actually helpful here,
+  unlike guessing at other Postgres errors that aren't reachable through normal navigation. Added
+  `src/features/chat/errors.ts` (`sendMessageErrorKey`, same pattern as
+  `src/features/auth/errors.ts`'s `authErrorKey`: map an error code to an i18n key, generic
+  fallback otherwise) and wired it into `ThreadScreen`'s send-error display; new DE/EN string
+  `chat.errors.matchEnded`. New test in `__tests__/chatThread.test.tsx` covers it
+  (`code: '42501'` → the specific string, not `chat.sendError`).
 - **Signed photo URLs duplicated, not imported.** `src/features/matches/api.ts` has its own
   2-line `signMatchPhotoUrls` (bucket `profile-photos`, same TTL convention as
   `src/features/profile/hooks.ts`) instead of importing the `profile` feature's version —
   CLAUDE.md: features share via `src/ui`/`src/lib`, not each other's internals.
 
 ## Contracts other agents depend on
-- `messages` table shape used by this branch (placeholder, see above):
-  `id uuid, match_id uuid, sender_id uuid, body text (1-2000 chars, trimmed), created_at timestamptz`.
-  Client never sends `sender_id` (expected to default server-side to `auth.uid()`, same
-  convention as other owner columns in `docs/api.md`).
+- `messages` table shape used by this branch, confirmed against the real, merged migration
+  (`supabase/migrations/20261205024127_chat_messages.sql`) and `docs/api.md` ("Chat (messages)
+  (#34)"): `id uuid, match_id uuid, sender_id uuid, body text (1-2000 chars, trimmed),
+  created_at timestamptz`. Client never sends `sender_id` (defaults server-side to `auth.uid()`,
+  same convention as other owner columns in `docs/api.md`). Insert additionally requires the
+  match's `unmatched_at is null`; this branch's `errors.ts` treats any insert `42501` as "match
+  ended" for messaging purposes (see "Decisions" above) — don't repurpose that mapping for a
+  different RLS failure without re-checking that assumption still holds.
 - i18n keys added: `matches.{loading,error.title,error.retry,empty.title,empty.body,item.title,
   item.subtitle,item.photo,item.accessibilityLabel}` and `chat.{loading,error.title,error.retry,
   empty.title,empty.body,input.label,input.placeholder,input.send,sendError,
@@ -133,9 +151,8 @@ security: pending
   params: {...} })`) if another screen needs to deep-link into a thread.
 - Don't rebuild the matches list or thread UI — extend `src/features/matches` /
   `src/features/chat` instead.
-- If you pick up #34 (chat-db) landing: re-read "Contracts" above, confirm the real
-  `docs/api.md` entry still matches this branch's `src/features/chat/api.ts` and
-  `src/features/matches/api.ts` zod schemas, and update both if not.
+- #34 (chat-db) has landed and this branch is reconciled against it (see "Decisions" above) —
+  no outstanding action needed on the contract match itself.
 - If you pick up account deletion or the storage-cleanup follow-up (#28): the pre-existing
   dev-seed UUID bug noted above will also need fixing before those seed accounts are usable for
   manual testing in the browser.

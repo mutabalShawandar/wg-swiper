@@ -274,6 +274,9 @@
       "send": "Send message"
     },
     "sendError": "Message could not be sent. Please try again.",
+    "errors": {
+      "matchEnded": "This match has ended, so you can no longer send messages here."
+    },
     "validation": {
       "bodyRequired": "Please enter a message.",
       "bodyTooLong": "The message can be at most 2000 characters long."

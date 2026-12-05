@@ -274,6 +274,9 @@
       "send": "Nachricht senden"
     },
     "sendError": "Nachricht konnte nicht gesendet werden. Bitte versuche es erneut.",
+    "errors": {
+      "matchEnded": "Dieses Match ist beendet, du kannst hier keine Nachrichten mehr senden."
+    },
     "validation": {
       "bodyRequired": "Bitte gib eine Nachricht ein.",
       "bodyTooLong": "Die Nachricht darf höchstens 2000 Zeichen lang sein."

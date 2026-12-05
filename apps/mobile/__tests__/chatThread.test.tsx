@@ -95,3 +95,28 @@ test('sends a valid message and clears the input', async () => {
   await screen.findByDisplayValue('');
   expect(screen.queryByText('Message could not be sent. Please try again.')).toBeNull();
 });
+
+test('shows a match-ended message, not the generic one, when the insert is rejected by RLS', async () => {
+  // `42501` is what `messages_insert_participant` (see `supabase/migrations/
+  // 20261205024127_chat_messages.sql`) raises when the match is no longer active
+  // (`unmatched_at` set) -- the only RLS-insert failure reachable through normal navigation,
+  // since the matches list only surfaces active matches and the client never sends `sender_id`.
+  setTableResult('messages', { data: [], error: null });
+  const user = userEvent.setup();
+  await renderWithProviders(<ThreadScreen matchId={MATCH_ID} otherName="Mika" />);
+  await screen.findByText('No messages yet');
+
+  setTableResult('messages', {
+    data: null,
+    error: { code: '42501', message: 'new row violates row-level security policy for table "messages"' },
+  });
+
+  const input = screen.getByLabelText('Message');
+  await user.type(input, 'Still there?');
+  await user.press(screen.getByRole('button', { name: 'Send message' }));
+
+  expect(
+    await screen.findByText('This match has ended, so you can no longer send messages here.'),
+  ).toBeTruthy();
+  expect(screen.queryByText('Message could not be sent. Please try again.')).toBeNull();
+});

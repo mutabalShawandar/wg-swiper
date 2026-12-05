@@ -11,6 +11,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 import { useSession } from '@/features/auth';
 import { TextField, useTheme } from '@/ui';
+import { sendMessageErrorKey } from './errors';
 import { MessageBubble } from './MessageBubble';
 import { bodyError, sendMessageSchema } from './schema';
 import { ThreadEmpty, ThreadError, ThreadLoading } from './ThreadStates';
@@ -98,7 +99,7 @@ export function ThreadScreen({ matchId, otherName }: { matchId: string; otherNam
                 validationError
                   ? t(validationError)
                   : sendMessage.isError
-                    ? t('chat.sendError')
+                    ? t(sendMessageErrorKey(sendMessage.error))
                     : undefined
               }
               multiline

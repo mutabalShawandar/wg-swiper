@@ -3,9 +3,10 @@ import { supabase } from '@/lib/supabase';
 import { sendMessageSchema } from './schema';
 import type { ChatMessage } from './types';
 
-// See `types.ts` for the placeholder-contract note. `sender_id` is not sent on insert: like the
-// other owner columns documented in `docs/api.md` (e.g. `profile_tags.profile_id`), it is
-// expected to default to `auth.uid()` server-side and is read back with `.select()`.
+// See `types.ts` for the contract note. `sender_id` is not sent on insert: like the other owner
+// columns documented in `docs/api.md` (e.g. `profile_tags.profile_id`), it defaults to
+// `auth.uid()` server-side (see the `messages` table definition) and is read back with
+// `.select()`.
 
 const messageSchema = z.object({
   id: z.string().uuid(),
