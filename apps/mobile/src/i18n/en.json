@@ -240,5 +240,47 @@
       "tags": { "title": "Lifestyle" },
       "photos": { "title": "Photo" }
     }
+  },
+  "matches": {
+    "loading": "Loading matches …",
+    "error": {
+      "title": "Matches could not be loaded.",
+      "retry": "Try again"
+    },
+    "empty": {
+      "title": "No matches yet",
+      "body": "Keep swiping — mutual likes show up here."
+    },
+    "item": {
+      "title": "{{name}}, {{age}}",
+      "subtitle": "Tap to open chat",
+      "photo": "Profile photo of {{name}}",
+      "accessibilityLabel": "Open chat with {{name}}"
+    }
+  },
+  "chat": {
+    "loading": "Loading messages …",
+    "error": {
+      "title": "Messages could not be loaded.",
+      "retry": "Try again"
+    },
+    "empty": {
+      "title": "No messages yet",
+      "body": "Say hi!"
+    },
+    "input": {
+      "label": "Message",
+      "placeholder": "Write a message …",
+      "send": "Send message"
+    },
+    "sendError": "Message could not be sent. Please try again.",
+    "validation": {
+      "bodyRequired": "Please enter a message.",
+      "bodyTooLong": "The message can be at most 2000 characters long."
+    },
+    "message": {
+      "fromYou": "You, {{time}}: {{body}}",
+      "fromOther": "{{name}}, {{time}}: {{body}}"
+    }
   }
 }

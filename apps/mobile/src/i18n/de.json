@@ -240,5 +240,47 @@
       "tags": { "title": "Lifestyle" },
       "photos": { "title": "Foto" }
     }
+  },
+  "matches": {
+    "loading": "Matches werden geladen …",
+    "error": {
+      "title": "Matches konnten nicht geladen werden.",
+      "retry": "Erneut versuchen"
+    },
+    "empty": {
+      "title": "Noch keine Matches",
+      "body": "Weiter swipen — gegenseitige Likes erscheinen hier."
+    },
+    "item": {
+      "title": "{{name}}, {{age}}",
+      "subtitle": "Tippen, um den Chat zu öffnen",
+      "photo": "Profilfoto von {{name}}",
+      "accessibilityLabel": "Chat mit {{name}} öffnen"
+    }
+  },
+  "chat": {
+    "loading": "Nachrichten werden geladen …",
+    "error": {
+      "title": "Nachrichten konnten nicht geladen werden.",
+      "retry": "Erneut versuchen"
+    },
+    "empty": {
+      "title": "Noch keine Nachrichten",
+      "body": "Schreib doch Hallo!"
+    },
+    "input": {
+      "label": "Nachricht",
+      "placeholder": "Nachricht schreiben …",
+      "send": "Nachricht senden"
+    },
+    "sendError": "Nachricht konnte nicht gesendet werden. Bitte versuche es erneut.",
+    "validation": {
+      "bodyRequired": "Bitte gib eine Nachricht ein.",
+      "bodyTooLong": "Die Nachricht darf höchstens 2000 Zeichen lang sein."
+    },
+    "message": {
+      "fromYou": "Du, {{time}}: {{body}}",
+      "fromOther": "{{name}}, {{time}}: {{body}}"
+    }
   }
 }
