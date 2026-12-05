@@ -1,4 +1,3 @@
-import { OnboardingPendingScreen } from '@/features/auth';
+import { OnboardingScreen } from '@/features/onboarding';
 
-// Placeholder until P3 (feat/mobile-profile) builds the real onboarding flow.
-export default OnboardingPendingScreen;
+export default OnboardingScreen;

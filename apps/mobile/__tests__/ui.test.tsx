@@ -50,6 +50,15 @@ test('Chip is announced by its label', async () => {
   expect(screen.getByLabelText('Nichtraucher*in')).toBeTruthy();
 });
 
+test('Chip with onPress becomes a toggle that reports its selected state', async () => {
+  const onPress = jest.fn();
+  await render(<Chip label="Vegan" onPress={onPress} selected={false} />);
+  const chip = screen.getByRole('checkbox', { name: 'Vegan' });
+  expect(chip.props.accessibilityState).toEqual({ checked: false });
+  await userEvent.setup().press(chip);
+  expect(onPress).toHaveBeenCalledTimes(1);
+});
+
 test('Photo without uri shows placeholder and keeps its label', async () => {
   await render(<Photo accessibilityLabel="Zimmerfoto" testID="photo" />);
   expect(screen.getByRole('image', { name: 'Zimmerfoto' })).toBeTruthy();
