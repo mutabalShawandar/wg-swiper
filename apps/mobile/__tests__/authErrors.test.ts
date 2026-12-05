@@ -20,3 +20,24 @@ test('auth errors map to translated keys, never to raw server text', () => {
     expect((en.auth.errors as Record<string, string>)[key]).toBeTruthy();
   }
 });
+
+// Issue #23: the callback deep link and the new-password screen map GoTrue's own error codes,
+// never show the server's raw text.
+test('callback and new-password errors map to translated keys', () => {
+  const cases: [unknown, string][] = [
+    [{ code: 'otp_expired' }, 'auth.callback.errors.expired'],
+    [{ code: 'flow_state_not_found' }, 'auth.callback.errors.invalidLink'],
+    [{ code: 'flow_state_expired' }, 'auth.callback.errors.invalidLink'],
+    [{ code: 'bad_code_verifier' }, 'auth.callback.errors.invalidLink'],
+    [{ code: 'pkce_code_verifier_not_found' }, 'auth.callback.errors.invalidLink'],
+    [{ code: 'access_denied' }, 'auth.callback.errors.invalidLink'],
+    [{ code: 'same_password' }, 'auth.newPassword.errors.samePassword'],
+  ];
+  const atPath = (o: object, path: string) =>
+    path.split('.').reduce<unknown>((acc, part) => (acc as Record<string, unknown>)[part], o);
+  for (const [error, key] of cases) {
+    expect(authErrorKey(error)).toBe(key);
+    expect(atPath(de, key)).toBeTruthy();
+    expect(atPath(en, key)).toBeTruthy();
+  }
+});

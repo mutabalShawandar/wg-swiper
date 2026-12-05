@@ -7,6 +7,7 @@ import {
   signInWithEmail,
   signOut,
   signUpWithEmail,
+  updatePassword,
 } from './api';
 import { useSession } from './sessionStore';
 import { signInWithProvider } from './social';
@@ -30,6 +31,8 @@ export const useSignUp = () => useMutation({ mutationFn: signUpWithEmail });
 export const usePasswordReset = () => useMutation({ mutationFn: requestPasswordReset });
 export const useSignOut = () => useMutation({ mutationFn: signOut });
 export const useSocialSignIn = () => useMutation({ mutationFn: signInWithProvider });
+/** New-password screen (issue #23), after a password-reset link. */
+export const useUpdatePassword = () => useMutation({ mutationFn: updatePassword });
 
 /** Query key of the signed-in user's consent status. Invalidated after `record_consent`. */
 export const consentStatusQueryKey = (userId: string | undefined) =>

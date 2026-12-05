@@ -44,6 +44,23 @@
       "sent": "Falls ein Konto mit dieser Adresse existiert, haben wir dir eine E-Mail geschickt.",
       "back": "Zurück zur Anmeldung"
     },
+    "newPassword": {
+      "title": "Neues Passwort festlegen",
+      "subtitle": "Wähle ein neues Passwort für dein Konto.",
+      "field": "Neues Passwort",
+      "submit": "Passwort speichern",
+      "errors": {
+        "samePassword": "Bitte wähle ein anderes Passwort als dein aktuelles."
+      }
+    },
+    "callback": {
+      "loading": "Anmeldung wird abgeschlossen …",
+      "backToSignIn": "Zurück zur Anmeldung",
+      "errors": {
+        "expired": "Dieser Link ist abgelaufen. Bitte fordere einen neuen an.",
+        "invalidLink": "Dieser Link ist ungültig oder wurde bereits verwendet."
+      }
+    },
     "social": {
       "divider": "oder",
       "apple": "Mit Apple fortfahren",

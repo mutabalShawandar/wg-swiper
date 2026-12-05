@@ -44,6 +44,23 @@ export function authErrorKey(error: unknown): string {
     // (e.g. a new document was published between loading the screen and submitting).
     case 'P0004':
       return 'auth.consent.errors.staleVersion';
+    // Callback deep link (issue #23): the email link itself reports as expired (query params,
+    // not an exchange attempt).
+    case 'otp_expired':
+      return 'auth.callback.errors.expired';
+    // Exchange failed for a reason other than expiry: wrong device/browser, storage cleared,
+    // or the code was already used. `access_denied` is GoTrue's generic link-rejected error
+    // (distinct from the OAuth-cancel case in social.ts, which never sets `.code`).
+    case 'flow_state_not_found':
+    case 'flow_state_expired':
+    case 'bad_code_verifier':
+    case 'pkce_code_verifier_not_found':
+    case 'access_denied':
+      return 'auth.callback.errors.invalidLink';
+    // updateUser({ password }) on the new-password screen: the chosen password is the same as
+    // the current one.
+    case 'same_password':
+      return 'auth.newPassword.errors.samePassword';
   }
   if (message.includes('provider is not enabled') || message.includes('unsupported provider')) {
     return 'auth.errors.providerNotConfigured';

@@ -44,6 +44,23 @@
       "sent": "If an account with this address exists, we have sent you an email.",
       "back": "Back to sign in"
     },
+    "newPassword": {
+      "title": "Set a new password",
+      "subtitle": "Choose a new password for your account.",
+      "field": "New password",
+      "submit": "Save password",
+      "errors": {
+        "samePassword": "Please choose a password different from your current one."
+      }
+    },
+    "callback": {
+      "loading": "Finishing sign-in …",
+      "backToSignIn": "Back to sign in",
+      "errors": {
+        "expired": "This link has expired. Please request a new one.",
+        "invalidLink": "This link is invalid or has already been used."
+      }
+    },
     "social": {
       "divider": "or",
       "apple": "Continue with Apple",
