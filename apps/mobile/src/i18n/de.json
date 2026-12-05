@@ -1,6 +1,7 @@
 {
   "common": {
-    "comingSoon": "Demnächst verfügbar"
+    "comingSoon": "Demnächst verfügbar",
+    "dismiss": "Schließen"
   },
   "tabs": {
     "discover": "Entdecken",
@@ -89,7 +90,7 @@
     "empty": {
       "title": "Das wars fürs Erste",
       "body": "Du hast alle Vorschläge gesehen. Schau später wieder vorbei.",
-      "restart": "Von vorn beginnen"
+      "restart": "Aktualisieren"
     },
     "actions": {
       "like": "Gefällt mir",
@@ -114,24 +115,18 @@
       "wgSize": "{{count}}er-WG",
       "availableFrom": "Frei ab {{date}}",
       "photoSeeker": "Profilfoto von {{name}}",
-      "photoListing": "Foto des Zimmers: {{title}}"
+      "photoListing": "Foto: {{heading}}",
+      "listingHeading": "{{wgType}} in {{place}}"
     },
-    "wgType": {
-      "student": "Studenten-WG",
-      "professional": "Berufstätigen-WG",
-      "mixed": "Gemischte WG",
-      "purpose": "Zweck-WG"
+    "errors": {
+      "sessionExpired": "Deine Sitzung ist abgelaufen. Bitte melde dich erneut an.",
+      "targetGone": "Dieses Profil ist nicht mehr verfügbar.",
+      "alreadySwiped": "Du hast schon auf dieses Profil reagiert.",
+      "swipeFailed": "Deine Reaktion konnte nicht gespeichert werden. Bitte versuche es erneut."
     },
-    "tags": {
-      "nonSmoker": "Nichtraucher*in",
-      "smoker": "Raucher*in",
-      "pets": "Haustiere",
-      "tidy": "Ordentlich",
-      "nightOwl": "Nachteule",
-      "earlyBird": "Frühaufsteher*in",
-      "cookingTogether": "Gemeinsam kochen",
-      "quiet": "Ruhig",
-      "social": "Gesellig"
+    "match": {
+      "title": "Neues Match!",
+      "body": "Ihr habt euch gegenseitig gemocht. Schau in deinen Matches vorbei."
     }
   },
   "wgType": {

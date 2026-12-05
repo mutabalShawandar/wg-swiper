@@ -1,6 +1,6 @@
 import de from '../src/i18n/de.json';
 import en from '../src/i18n/en.json';
-import type { LifestyleTag, WgType } from '../src/features/discover/types';
+import { WG_TYPES } from '../src/features/profile';
 
 const keys = (o: object, p = ''): string[] =>
   Object.entries(o).flatMap(([k, v]) =>
@@ -21,21 +21,11 @@ test('discover namespace exists in both languages with non-empty values', () => 
   }
 });
 
-test('every tag and WG type used by cards has a label in both languages', () => {
-  const tags: LifestyleTag[] = [
-    'nonSmoker',
-    'smoker',
-    'pets',
-    'tidy',
-    'nightOwl',
-    'earlyBird',
-    'cookingTogether',
-    'quiet',
-    'social',
-  ];
-  const wgTypes: WgType[] = ['student', 'professional', 'mixed', 'purpose'];
+// Lifestyle tag labels come straight from the `lifestyle_tags` DB catalog (`label_de`/
+// `label_en`), not an app-side i18n dictionary (see `DiscoverCardView.tsx` and
+// `@/features/profile`'s `TagPicker`), so there is nothing to check for tags here.
+test('every WG type used by cards has a label in both languages', () => {
   for (const lang of [de, en]) {
-    for (const tag of tags) expect(lang.discover.tags[tag]).toBeTruthy();
-    for (const w of wgTypes) expect(lang.discover.wgType[w]).toBeTruthy();
+    for (const w of WG_TYPES) expect(lang.wgType[w]).toBeTruthy();
   }
 });

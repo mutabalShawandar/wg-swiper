@@ -1,13 +1,16 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { useReducedMotion } from 'react-native-reanimated';
 import { useTranslation } from 'react-i18next';
 import { Button, useTheme } from '@/ui';
 import { DiscoverCardView } from './DiscoverCardView';
-import { DiscoverEmpty } from './DiscoverStates';
+import { DiscoverEmpty, DiscoverLoading } from './DiscoverStates';
 import { SwipeableCard } from './SwipeableCard';
 import type { DiscoverCard, SwipeDirection } from './types';
+
+/** Fetch the next page once this many (or fewer) cards remain, so the deck rarely actually runs dry. */
+const NEAR_END_THRESHOLD = 3;
 
 export type SwipeDeckProps = {
   cards: DiscoverCard[];
@@ -15,17 +18,30 @@ export type SwipeDeckProps = {
   onPass: (card: DiscoverCard) => void;
   /** Shown as an action in the empty state when provided. */
   onRestart?: () => void;
+  /** Called (repeatedly is fine; the caller should no-op if already fetching) once few cards remain. */
+  onNearEnd?: () => void;
+  /** Shows a loading state instead of the empty state while a next page is in flight. */
+  isLoadingMore?: boolean;
 };
 
+// Used only for the like/pass buttons' accessibility labels ("Like {{name}}"); there's no host
+// display name on a listing card (see `types.ts`), so its place stands in for a name.
 function cardName(card: DiscoverCard) {
-  return card.kind === 'seeker' ? card.displayName : card.title;
+  return card.kind === 'seeker' ? card.displayName : card.district ?? card.city;
 }
 
 /**
  * Card stack: swipe the top card or use the like/pass buttons. The buttons commit instantly
  * (no fly-out), so they behave the same with reduce motion on and for screen-reader users.
  */
-export function SwipeDeck({ cards, onLike, onPass, onRestart }: SwipeDeckProps) {
+export function SwipeDeck({
+  cards,
+  onLike,
+  onPass,
+  onRestart,
+  onNearEnd,
+  isLoadingMore,
+}: SwipeDeckProps) {
   const { t } = useTranslation();
   const { spacing } = useTheme();
   const reduceMotion = useReducedMotion();
@@ -33,6 +49,11 @@ export function SwipeDeck({ cards, onLike, onPass, onRestart }: SwipeDeckProps) 
 
   const top = cards[index];
   const next = cards[index + 1];
+  const remaining = cards.length - index;
+
+  useEffect(() => {
+    if (onNearEnd && cards.length > 0 && remaining <= NEAR_END_THRESHOLD) onNearEnd();
+  }, [remaining, cards.length, onNearEnd]);
 
   const commit = useCallback(
     (direction: SwipeDirection) => {
@@ -44,7 +65,7 @@ export function SwipeDeck({ cards, onLike, onPass, onRestart }: SwipeDeckProps) 
     [top, onLike, onPass],
   );
 
-  if (!top) return <DiscoverEmpty onRestart={onRestart} />;
+  if (!top) return isLoadingMore ? <DiscoverLoading /> : <DiscoverEmpty onRestart={onRestart} />;
 
   const name = cardName(top);
 

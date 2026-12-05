@@ -1,3 +1,4 @@
+export { Banner, type BannerProps } from './Banner';
 export { Button, type ButtonProps } from './Button';
 export { Card, type CardProps } from './Card';
 export { Checkbox, type CheckboxProps } from './Checkbox';
