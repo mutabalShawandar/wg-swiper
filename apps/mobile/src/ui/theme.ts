@@ -1,15 +1,18 @@
-import { useColorScheme } from 'react-native';
+// App is light-mode only by design (see useTheme below) — the `dark` palette is kept so the
+// type/shape stays shared, but useColorScheme is deliberately not consulted.
 
 // Contrast notes (WCAG 2.1, light mode): text/background 17.7:1, textMuted/background 7.6:1,
-// onPrimary/primary 4.7:1, onLike/like 5.0:1, onPass/pass 10.3:1. Keep new pairs >= 4.5:1.
+// onPrimary/primary 6.9:1, onLike/like 5.0:1, onPass/pass 10.3:1. Keep new pairs >= 4.5:1.
+// `primary` (#F0871F) and `pass` (#374151, already close to WG-Gesucht's own CTA slate #37474F)
+// are inspired by wg-gesucht.de's own palette (sampled from its live site, 2026-12-05).
 export const palette = {
   light: {
     background: '#FFFFFF',
     surface: '#F4F5F7',
     text: '#111827',
     textMuted: '#4B5563',
-    primary: '#E11D48',
-    onPrimary: '#FFFFFF',
+    primary: '#F0871F',
+    onPrimary: '#111827',
     border: '#D1D5DB',
     like: '#15803D',
     onLike: '#FFFFFF',
@@ -27,8 +30,8 @@ export const palette = {
     surface: '#161B22',
     text: '#F9FAFB',
     textMuted: '#9CA3AF',
-    primary: '#FB7185',
-    onPrimary: '#111827',
+    primary: '#FDBA74',
+    onPrimary: '#111827', // unreachable while the app forces light mode; kept in sync anyway
     border: '#30363D',
     like: '#4ADE80',
     onLike: '#052E16',
@@ -66,6 +69,8 @@ export type Colors = { [K in keyof (typeof palette)['light']]: string };
 export const minTouchTarget = 48;
 
 export function useTheme() {
-  const scheme = useColorScheme() === 'dark' ? 'dark' : 'light';
+  // Deliberately ignores the OS color scheme: the app is light-mode only for now (product
+  // decision), so every screen stays legible/on-brand regardless of the device's dark-mode setting.
+  const scheme = 'light' as const;
   return { scheme, colors: palette[scheme] as Colors, spacing, radii, typography };
 }
