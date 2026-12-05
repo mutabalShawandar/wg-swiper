@@ -2,11 +2,12 @@
   "name": "wg-swiper",
   "private": true,
   "scripts": {
-    "db:start": "supabase start",
+    "db:start": "node scripts/db-start.js",
     "db:stop": "supabase stop",
-    "db:reset": "supabase db reset",
+    "db:reset": "supabase db reset --network-id local-network",
     "db:types": "supabase gen types typescript --local > packages/shared/db-types.ts",
-    "db:test": "supabase test db"
+    "db:test": "supabase test db --network-id local-network",
+    "db:lint": "supabase db lint --network-id local-network"
   },
   "devDependencies": {
     "supabase": "^3.0.0"
