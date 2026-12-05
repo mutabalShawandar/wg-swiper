@@ -2,7 +2,7 @@
 title: GitHub Actions CI (mobile + database jobs)
 type: guide
 branch: chore/mobile-db-ci
-pr: <filled in after opening the PR>
+pr: https://github.com/mutabalShawandar/wg-swiper/pull/47
 status: done
 date: 2026-12-05
 security: pending
@@ -42,13 +42,14 @@ security: pending
 - CI needs zero repository secrets. If a future task adds one (e.g. for a deploy job), that's a different trust level than this file and should get its own security review focus on secret scope.
 
 ## Not done / known gaps / unverified
-- **Could not run this workflow end-to-end.** There's no GitHub Actions runner or `act` (checked: not installed in this environment) available here, so nothing in `ci.yml` was executed for real - this is careful manual reasoning (reading each action's own README/inputs via its actual tagged source, matching every command to the repo's existing `package.json` scripts and `docs/local-dev.md`), not a test run. In particular, unverified:
-  - Whether `supabase start` succeeds within the 20-minute job timeout on a fresh GitHub-hosted runner (local docs note first-run image pulls can take 10+ minutes on a home connection; CI runners are typically faster but this wasn't measured).
-  - Whether `supabase db lint` behaves identically when run against a runner that just did `supabase start` + `db reset` in the same job vs. the local flow (same commands, never literally run back-to-back in CI).
-  - Whether Node 22 is in fact compatible with every dependency in `apps/mobile` - `node_modules` wasn't installed in this worktree (would have meant running `npm ci` at the root of a worktree, which isn't part of this task), so `npm run lint`/`typecheck`/`test` were read, not executed, here either. The mobile job's own first PR run on GitHub is the first real execution.
-  - The `npm audit --omit=dev --audit-level=high` step is expected to fail right now (pre-existing advisories, issue #16) - that's confirmed by the issue text, not by running the command, since `node_modules` isn't installed locally in this worktree.
-- Didn't touch `apps/mobile/package.json` at all, per the task's instruction to avoid it and prefer calling existing commands directly - no new script was needed for anything CI does.
-- Branch protection / required status checks on `main` were not configured (out of scope: that's a repo-settings change, not a file in this diff, and nobody asked for it explicitly) - the orchestrator may want to turn these two job names into required checks once they've gone green at least once.
+- **Updated after the real PR run** (PR #47, run `47529449335`, commit `d817624`): this workflow *was* exercised end-to-end for real before merge, since pushing the branch and opening the PR triggers the exact workflow being reviewed - no `act` or local runner was used, GitHub's own hosted runners did it:
+  - `mobile` job: `Checkout`, `Setup Node`, `npm ci`, `lint`, `typecheck`, `test` all passed. `npm audit --omit=dev --audit-level=high` failed with exit code 1, exactly as expected (pre-existing `cross-spawn`/`ws` advisories, issue #16) - confirmed by the actual run, not just the issue text. Job runtime ~1m14s.
+  - `database` job: `Setup Supabase CLI` (no `version` input, resolved from the root lockfile), `supabase start`, `db reset`, `test db`, `db lint` all passed, with no `--network-id` flag needed. Job runtime ~1m56s - well inside the 20-minute timeout, so the "first-run image pull" concern from local Windows dev didn't materialize here (GitHub-hosted runners pulled the images fast enough).
+  - Node 22 is confirmed compatible with everything `apps/mobile`'s `lint`/`typecheck`/`test` touch, since the job ran those for real.
+- **Still not verified / out of scope:**
+  - Whether this stays this fast/reliable over time (image pulls aren't cached between runs yet - see "Notes for other agents"). One green run is a good sign, not a guarantee.
+  - Didn't touch `apps/mobile/package.json` at all, per the task's instruction to avoid it and prefer calling existing commands directly - no new script was needed for anything CI does.
+  - Branch protection / required status checks on `main` were not configured (out of scope: that's a repo-settings change, not a file in this diff, and nobody asked for it explicitly) - the orchestrator may want to turn these two job names into required checks now that they've gone green at least once for real.
 
 ## Notes for other agents
 - If `#16` (npm audit fixes) lands first and this PR hasn't merged yet, rebase and the audit step should go green; no workflow change needed either way.
