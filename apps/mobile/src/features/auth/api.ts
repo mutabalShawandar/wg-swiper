@@ -43,6 +43,41 @@ export async function signOut() {
   if (error) throw error;
 }
 
+// Callback deep link (issue #23). See `callback.ts` for how these are used.
+
+/**
+ * Exchanges the one-time PKCE code from an email link (recovery, signup confirmation, magic
+ * link) or an OAuth redirect for a session. `redirectType` is `'recovery'` only for a
+ * password-reset link, and the SDK derives that from the code verifier it stored locally when
+ * `requestPasswordReset()` started the flow -- never from anything in the callback URL, so a
+ * crafted `type`/`code` query param cannot make an ordinary link look like a recovery one.
+ */
+export async function exchangeAuthCode(code: string): Promise<{ redirectType: string | null }> {
+  const { data, error } = await supabase.auth.exchangeCodeForSession(code);
+  if (error) throw error;
+  // The installed @supabase/auth-js's shipped .d.ts doesn't declare `redirectType` on this
+  // response yet even though the implementation returns it (GoTrueClient's
+  // `_exchangeCodeForSession`) -- a version-skew gap in the library's own types, not ours.
+  // Narrow, defensive cast instead of `any`.
+  const raw = (data as unknown as { redirectType?: unknown } | null)?.redirectType;
+  return { redirectType: typeof raw === 'string' ? raw : null };
+}
+
+/** Whether a session already exists right now (fresh read, not the cached store). Used to tell
+ * a genuinely invalid/expired callback link apart from a benign double-delivery of a code that
+ * another flow (e.g. `social.ts`'s OAuth browser session) already exchanged successfully. */
+export async function hasActiveSession(): Promise<boolean> {
+  const { data } = await supabase.auth.getSession();
+  return !!data.session;
+}
+
+/** Sets a new password. Requires an active session -- either a normal one (settings, not built
+ * yet) or the temporary one `exchangeAuthCode` establishes for a recovery link. */
+export async function updatePassword({ password }: { password: string }): Promise<void> {
+  const { error } = await supabase.auth.updateUser({ password });
+  if (error) throw error;
+}
+
 const ownProfileSchema = z.object({ id: z.string().uuid(), onboarding_done: z.boolean() });
 export type OwnProfile = z.infer<typeof ownProfileSchema>;
 

@@ -30,6 +30,10 @@ function RootNavigator() {
         <Stack.Screen name="(tabs)" />
       </Stack.Protected>
       <Stack.Screen name="auth/callback" />
+      {/* Always reachable, like auth/callback: a password-reset link leaves the user with a
+          temporary recovery session (so `status` is signed-in-shaped, not `signedOut`), and
+          they must land here regardless of what the guard would otherwise show. */}
+      <Stack.Screen name="auth/new-password" />
       {/* Always reachable (like auth/callback): the terms/privacy text is read from sign-up
           (signed out) and from the consent screen (needsConsent), two different guard states. */}
       <Stack.Screen name="legal/terms" />

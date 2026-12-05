@@ -16,3 +16,5 @@ export { ForgotPasswordScreen } from './ForgotPasswordScreen';
 export { OnboardingPendingScreen } from './OnboardingPendingScreen';
 export { ConsentScreen } from './ConsentScreen';
 export { TermsScreen, PrivacyScreen } from './LegalDocumentScreen';
+export { AuthCallbackScreen } from './AuthCallbackScreen';
+export { NewPasswordScreen } from './NewPasswordScreen';
