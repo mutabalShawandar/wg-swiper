@@ -22,7 +22,9 @@ const FULLY_CONSENTED = ['terms', 'privacy', 'age_18_plus'].map((kind) => ({
 let listeners: Listener[] = [];
 let profileResult: Result = { data: null, error: null };
 let tableResults: Record<string, Result> = {};
-let rpcResults: Record<string, Result> = { get_consent_status: { data: FULLY_CONSENTED, error: null } };
+let rpcResults: Record<string, Result> = {
+  get_consent_status: { data: FULLY_CONSENTED, error: null },
+};
 let storageResults: {
   upload: Result;
   remove: Result;
@@ -58,7 +60,8 @@ function createAuth() {
     resetPasswordForEmail: jest.fn(() => ok({})),
     signInWithOAuth: jest.fn(() => ok({ url: 'https://auth.test/authorize' })),
     signInWithIdToken: jest.fn(() => ok({})),
-    exchangeCodeForSession: jest.fn(() => ok({})),
+    exchangeCodeForSession: jest.fn(() => ok({ session: null, user: null, redirectType: null })),
+    updateUser: jest.fn(() => ok({ user: null })),
   };
 }
 
