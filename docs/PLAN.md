@@ -53,11 +53,7 @@ Ref: https://supabase.com/docs/guides/local-development and https://supabase.com
 
 - Install the CLI as a dev dependency (`npx supabase`) and run Docker Desktop. `supabase init` then `supabase start`; Studio at http://localhost:54323.
 - Default ports allow **one local Supabase project per machine**. Parallel worktrees share that one stack. Agents must not run `supabase db reset` while another agent is using it; DB tasks coordinate via the orchestrator (only one DB-touching agent per pair, as in the pairings below).
-- Never expose the local stack publicly. By default its ports bind to **all interfaces** (`0.0.0.0`) and the local MCP has **no auth** (verified 2026-12-04), so start it on a loopback-bound network by default:
-  ```
-  docker network create -o 'com.docker.network.bridge.host_binding_ipv4=127.0.0.1' local-network
-  npx supabase start --network-id local-network
-  ```
+- Never expose the local stack publicly. By default its ports bind to **all interfaces** (`0.0.0.0`) and the local MCP has **no auth** (verified 2026-12-04), so start it on a loopback-bound network by default — `npm run db:start` does this automatically (creates `local-network` if missing, then `supabase start --network-id local-network`); `db:reset`/`db:test`/`db:lint` already target that network too. **On Windows this network setting alone is not fully effective** (Docker Desktop host-forwarder limitation, verified 2026-12-05) — see `docs/local-dev.md` ("Loopback-only network") for the evidence and the firewall-based mitigation.
 - **Two MCP servers, kept separate** (both in project `.mcp.json`):
   | Name | URL | Use |
   |---|---|---|
