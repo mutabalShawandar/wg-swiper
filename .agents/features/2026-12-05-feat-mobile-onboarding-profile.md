@@ -2,7 +2,7 @@
 title: Mobile onboarding wizard, profile edit, photo upload UI
 type: feature
 branch: feat/mobile-onboarding-profile
-pr: <filled in after `gh pr create`>
+pr: https://github.com/mutabalShawandar/wg-swiper/pull/29
 status: done
 date: 2026-12-05
 security: pending
