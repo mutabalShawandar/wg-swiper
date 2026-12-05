@@ -1,6 +1,8 @@
-import { useMutation, useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
+  fetchConsentStatus,
   fetchOwnProfile,
+  recordConsent,
   requestPasswordReset,
   signInWithEmail,
   signOut,
@@ -28,3 +30,29 @@ export const useSignUp = () => useMutation({ mutationFn: signUpWithEmail });
 export const usePasswordReset = () => useMutation({ mutationFn: requestPasswordReset });
 export const useSignOut = () => useMutation({ mutationFn: signOut });
 export const useSocialSignIn = () => useMutation({ mutationFn: signInWithProvider });
+
+/** Query key of the signed-in user's consent status. Invalidated after `record_consent`. */
+export const consentStatusQueryKey = (userId: string | undefined) =>
+  ['auth', 'consentStatus', userId] as const;
+
+export function useConsentStatus() {
+  const { user } = useSession();
+  const userId = user?.id;
+  return useQuery({
+    queryKey: consentStatusQueryKey(userId),
+    queryFn: fetchConsentStatus,
+    enabled: !!userId,
+  });
+}
+
+/** The guard re-reads `consentStatus` after this resolves, so it moves on by itself. */
+export function useRecordConsent() {
+  const { user } = useSession();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: recordConsent,
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: consentStatusQueryKey(user?.id) });
+    },
+  });
+}

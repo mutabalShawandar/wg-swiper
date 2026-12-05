@@ -1,7 +1,8 @@
 {
   "common": {
     "comingSoon": "Coming soon",
-    "dismiss": "Dismiss"
+    "dismiss": "Dismiss",
+    "back": "Back"
   },
   "tabs": {
     "discover": "Discover",
@@ -28,8 +29,10 @@
       "subtitle": "Find people you would like to live with.",
       "adultNotice": "WG Swiper is for people aged 18 and over only. We ask for your date of birth in the next step.",
       "confirmAdult": "I am at least 18 years old.",
-      "acceptTerms": "I accept the terms of use (draft, coming before launch).",
-      "acceptPrivacy": "I have read the privacy policy (draft, coming before launch).",
+      "acceptTerms": "I accept the terms of use.",
+      "acceptPrivacy": "I have read the privacy policy.",
+      "viewTerms": "Read the terms of use",
+      "viewPrivacy": "Read the privacy policy",
       "submit": "Sign up",
       "checkEmail": "Almost done: please confirm your email address with the link we sent you.",
       "toSignIn": "Already have an account? Sign in"
@@ -50,6 +53,16 @@
     "signOut": {
       "action": "Sign out",
       "error": "Sign-out failed. Please try again."
+    },
+    "consent": {
+      "title": "Confirm your consent",
+      "subtitleNew": "Before you continue, please confirm the following once more.",
+      "subtitleUpdate": "We've updated our terms of use and/or privacy policy. Please confirm them again to keep using WG Swiper.",
+      "submit": "Confirm and continue",
+      "loadError": "Your consent status could not be loaded.",
+      "errors": {
+        "staleVersion": "The documents were just updated. Please try again."
+      }
     },
     "onboarding": {
       "title": "Set up your profile",
@@ -79,6 +92,84 @@
       "providerNotConfigured": "This sign-in method is not set up yet. Please use your email address for now.",
       "network": "Cannot reach the server. Check your internet connection.",
       "generic": "Something went wrong. Please try again."
+    }
+  },
+  "legal": {
+    "common": {
+      "draftTitle": "Draft – not yet legally reviewed",
+      "draftNotice": "This text is a WG Swiper draft and has not yet been reviewed by a lawyer. It is a preview ahead of launch, not a legally binding version."
+    },
+    "terms": {
+      "title": "Terms of Use (draft)",
+      "versionLabel": "Version 1 · draft",
+      "sections": {
+        "scope": {
+          "heading": "Scope",
+          "body": "WG Swiper is an app that connects people looking for a shared flat (WG) in Germany with people offering a room: seekers and hosts can match and chat. These terms govern the use of the app by registered users."
+        },
+        "eligibility": {
+          "heading": "Age requirement",
+          "body": "WG Swiper may only be used by people aged 18 and over. By registering, you confirm that you are at least 18 years old. If there is reasonable doubt, proof of age may be requested; false statements can lead to the account being suspended."
+        },
+        "accountAndConduct": {
+          "heading": "Account and conduct",
+          "body": "You are responsible for the accuracy of your information and the security of your account, and you may only keep one account for yourself. Login details must not be shared with anyone else. You are responsible for content you post (e.g. profile text, photos, messages)."
+        },
+        "safetyAndModeration": {
+          "heading": "Safety and moderation",
+          "body": "WG Swiper provides ways to report, block, and end a match. Harassment, fake profiles, spam, scams, or other violations of these terms can lead to a warning or account suspension, depending on severity. Moderation decisions are at WG Swiper's discretion."
+        },
+        "termination": {
+          "heading": "Termination and account deletion",
+          "body": "You may stop using the app at any time; a self-service account deletion feature is in progress. WG Swiper may suspend or delete accounts that violate these terms."
+        },
+        "liability": {
+          "heading": "Liability",
+          "body": "WG Swiper only facilitates contact between users and makes no guarantee about other users' statements, characteristics, or conduct, or about whether a shared flat arrangement comes about or succeeds. WG Swiper's liability is limited to the extent permitted by law."
+        },
+        "changes": {
+          "heading": "Changes to these terms",
+          "body": "WG Swiper may change these terms, for example when the app or legal requirements change. Material changes are published as a new version, and you will be asked to confirm it again the next time you open the app before you can keep using WG Swiper."
+        },
+        "contact": {
+          "heading": "Contact",
+          "body": "Questions about these terms: legal@wg-swiper.example (placeholder — will be replaced with the operator's real contact details before launch)."
+        }
+      }
+    },
+    "privacy": {
+      "title": "Privacy Policy (draft)",
+      "versionLabel": "Version 1 · draft",
+      "sections": {
+        "controller": {
+          "heading": "Controller",
+          "body": "The controller for this processing is WG Swiper's operator (full details to be added before launch). Contact for privacy questions: privacy@wg-swiper.example (placeholder)."
+        },
+        "dataCollected": {
+          "heading": "Data we collect",
+          "body": "We collect: account data (email, password as a hash); profile data (display name, date of birth, role, bio, photos, lifestyle tags); coarse location (city/district, approximate distance — never your exact location shown to other users); usage data such as swipes, matches, and chat messages; and proof-of-consent records (this data itself)."
+        },
+        "purpose": {
+          "heading": "Purpose of processing",
+          "body": "Data is processed to provide the matching and chat features, enforce the age requirement, keep the service safe (reporting/blocking abuse), communicate with you about your account or support requests, and meet legal obligations."
+        },
+        "legalBasis": {
+          "heading": "Legal basis",
+          "body": "For registration, age confirmation, and optional features we rely on your consent (Art. 6(1)(a) GDPR). For the app's core features we rely on performance of a contract (Art. 6(1)(b)), and for safety and abuse prevention on our legitimate interest (Art. 6(1)(f))."
+        },
+        "retention": {
+          "heading": "Retention period",
+          "body": "Profile, match, and message data is kept for as long as your account exists and removed after account deletion under our deletion routines. Proof-of-consent records (this data) are the exception: they are retained beyond account deletion for as long as legally required or needed to defend against claims, and deleted after that."
+        },
+        "rights": {
+          "heading": "Your rights",
+          "body": "You have the right to access, correct, delete, and restrict the processing of your data, to data portability and objection, and to withdraw any consent you gave at any time with future effect. You can also lodge a complaint with a data protection supervisory authority."
+        },
+        "contact": {
+          "heading": "Contact",
+          "body": "For requests about your data or rights: privacy@wg-swiper.example (placeholder — will be replaced with the operator's real contact details before launch)."
+        }
+      }
     }
   },
   "discover": {

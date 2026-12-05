@@ -20,6 +20,9 @@ function RootNavigator() {
       <Stack.Protected guard={status === 'signedOut'}>
         <Stack.Screen name="(auth)" />
       </Stack.Protected>
+      <Stack.Protected guard={status === 'needsConsent'}>
+        <Stack.Screen name="consent" />
+      </Stack.Protected>
       <Stack.Protected guard={status === 'needsOnboarding'}>
         <Stack.Screen name="onboarding" />
       </Stack.Protected>
@@ -27,6 +30,10 @@ function RootNavigator() {
         <Stack.Screen name="(tabs)" />
       </Stack.Protected>
       <Stack.Screen name="auth/callback" />
+      {/* Always reachable (like auth/callback): the terms/privacy text is read from sign-up
+          (signed out) and from the consent screen (needsConsent), two different guard states. */}
+      <Stack.Screen name="legal/terms" />
+      <Stack.Screen name="legal/privacy" />
     </Stack>
   );
 }

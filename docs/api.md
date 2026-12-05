@@ -363,6 +363,49 @@ Errors: `42501` not a participant, match not found/unknown id, match no longer a
 
 **Mobile client (#35).** `apps/mobile/src/features/chat` and `.../matches` implement the above: `ThreadScreen` polls `useMessages` (plain `select`, `MESSAGE_POLL_INTERVAL_MS` = 4s, stops on unmount — no realtime yet, matching "No realtime tonight" above) and sends through `useSendMessage` → `sendMessage()` (plain `insert`, `sender_id` omitted). The matches list only ever surfaces active matches (`get_matches()` already filters `unmatched_at is null`) and the client never sends `sender_id`, so in practice the only reachable `42501` on insert is the match ending (unmatch or block by either side) while the thread screen is open — a race, not a bug. `apps/mobile/src/features/chat/errors.ts` maps that one case to a specific `chat.errors.matchEnded` string instead of the generic `chat.sendError`; every other insert error still falls back to the generic message, since they shouldn't be reachable through normal navigation and a wrong specific message would be worse than a generic one.
 
+## Consent (#22)
+
+GDPR Art. 7(1) proof of consent: which document, which version, when, and how, per user. Append-only; writes go through `record_consent()`, never a direct insert.
+
+### `public.legal_documents`
+| Column | Type | Notes |
+|---|---|---|
+| id | uuid PK | |
+| kind | `consent_document_kind` (`terms`\|`privacy`\|`age_18_plus`) | |
+| version | int | > 0 |
+| published_at | timestamptz | |
+
+Append-only version history, `unique (kind, version)`. "Current" version per kind = `max(version)`; publishing a new version is a migration that inserts a new row (never edits an existing one) — do that together with updated DE/EN text in the mobile app's i18n, since the text itself lives client-side, not in this table. Seeded today: `terms` v1, `privacy` v1, `age_18_plus` v1. RLS: `authenticated` select all (read-only, no write grant); `anon` has none, same as every other table — the sign-up screen (unauthenticated) shows static copy that must match the seeded version.
+
+### `public.user_consents`
+| Column | Type | Notes |
+|---|---|---|
+| id | uuid PK | |
+| user_id | uuid | FK `auth.users`, **no `on delete cascade`** — see "Retention" below |
+| document_kind | `consent_document_kind` | FK `(document_kind, document_version)` → `legal_documents (kind, version)`, so a client can never consent to an unpublished version |
+| document_version | int | |
+| consented_at | timestamptz | |
+| method | `consent_method` (`signup_checkbox`\|`reconsent_checkbox`) | |
+
+Append-only audit log: a re-consent after a version bump inserts a new row, it never overwrites or deletes the old one. RLS: `authenticated` select own rows only (`user_id = auth.uid()`); no insert/update/delete grant at all — the only way to add a row is `record_consent()`.
+
+**Retention.** `user_id` has no `on delete cascade`, on purpose: consent rows are the evidence required by GDPR Art. 7(1) and typically must be retained for a statutory/limitation period even after the account that gave them is deleted. There is no account-deletion feature yet (out of scope for #22); with the default (no `ON DELETE` action) Postgres currently just refuses to delete an `auth.users` row while consent rows reference it (pgTAP test: "deleting a user with consent history is blocked"). Whoever builds account deletion must not work around this by cascading or pre-deleting these rows — it must retain them (e.g. keep this table keyed on a durable id, or move the matching rows to a separate retained/anonymised archive) for as long as legally required, then run its own time-based purge once that period has passed.
+
+### `record_consent(p_terms_version int, p_privacy_version int, p_method consent_method default 'signup_checkbox') returns void`
+Security invoker wrapper over `private.record_consent` (security definer, `search_path = ''`). Records the caller's consent to the given terms/privacy versions **and** to the current `age_18_plus` version (the 18+ checkbox has no separate text to version against, so it rides on the same consent event — no separate parameter). Rejects a version that isn't the current published one for that kind with `P0004` ("…out of date, refresh and re-consent"), so a client holding a stale cached version number can never record consent to text the user didn't actually see. Errors: `42501` not authenticated; `22004` missing argument; `P0004` stale/unknown version.
+```ts
+await supabase.rpc('record_consent', { p_terms_version: 1, p_privacy_version: 1, p_method: 'signup_checkbox' });
+```
+
+### `get_consent_status() returns table (kind consent_document_kind, current_version int, consented_version int, needs_consent boolean)`
+Security invoker (both tables it reads are already scoped to the caller by grants/RLS, so no definer is needed). One row per document kind; `needs_consent` is true when `consented_version` is null (never consented) or lower than `current_version` (a version was published since). The mobile guard calls this right after sign-in/sign-up and blocks the app on a dedicated consent screen while any row has `needs_consent = true`.
+```ts
+const { data } = await supabase.rpc('get_consent_status');
+// data.some(d => d.needs_consent) → show the consent screen before anything else
+```
+
+**Mobile client (#22).** `apps/mobile/src/features/auth` calls `record_consent` right after sign-up succeeds with a session (email without confirmation required, and both social flows) using the three checkboxes already on `SignUpScreen`. The session guard (`useAuthStatus`) adds a `needsConsent` status, checked via `get_consent_status`, ahead of `needsOnboarding`/`ready` — this also covers the email-confirmation flow (no session exists right after `signUp()`, so consent can't be recorded then; the guard records it once a session does exist, on next sign-in) and the version-bump case for already-onboarded users. `app/consent.tsx` reuses the sign-up screen's consent copy/checkboxes to call `record_consent` again with `method: 'reconsent_checkbox'`.
+
 ## Internal helpers (not callable over the API)
 - `private.is_onboarded_as(p_role user_role) returns boolean`: security definer, used in policies; true when the caller finished onboarding with that role.
 - `private.lock_birthdate_after_onboarding()`: trigger function, no grants.

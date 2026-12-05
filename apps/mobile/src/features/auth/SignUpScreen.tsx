@@ -3,6 +3,7 @@ import { useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { Button, Checkbox, TextField } from '@/ui';
 import { AuthScreenLayout, FormError, FormNotice } from './components';
+import { LegalLinks } from './ConsentScreen';
 import { useSignUp } from './hooks';
 import { fieldErrors, signUpSchema } from './schemas';
 import { SocialButtons } from './SocialButtons';
@@ -87,6 +88,14 @@ export function SignUpScreen() {
           error={errors[c] && t(errors[c])}
         />
       ))}
+      <LegalLinks
+        onViewTerms={() => router.push('/legal/terms')}
+        onViewPrivacy={() => router.push('/legal/privacy')}
+      />
+      {/* Consent itself is only recorded (record_consent RPC) on the guarded /consent screen,
+          not here: that also covers the email-confirmation case (no session yet right after
+          signUp()) and keeps one code path for first consent and re-consent. See ConsentScreen
+          and docs/api.md "Consent (#22)". */}
       <FormError error={signUp.error} />
       {signUp.data?.needsConfirmation ? (
         <FormNotice>{t('auth.signUp.checkEmail')}</FormNotice>
