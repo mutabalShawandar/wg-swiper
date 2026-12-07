@@ -2,10 +2,10 @@
 title: CLAUDE.md untracked from the public repo
 type: change
 branch: chore/untrack-claude-md
-pr: https://github.com/mutabalShawandar/wg-swiper/pull/TBD
+pr: https://github.com/mutabalShawandar/wg-swiper/pull/56
 status: done
 date: 2026-12-07
-security: pending
+security: SAFE @ 03fbdbe
 ---
 <!-- Public repo. Names only, never values: no keys, tokens, URLs with secrets, logs, emails or personal data. -->
 

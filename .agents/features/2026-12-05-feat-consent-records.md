@@ -5,7 +5,7 @@ branch: feat/consent-records
 pr: https://github.com/mutabalShawandar/wg-swiper/pull/51
 status: done
 date: 2026-12-05
-security: pending
+security: SAFE
 ---
 <!-- Public repo. Names only, never values: no keys, tokens, URLs with secrets, logs, emails or personal data. -->
 
