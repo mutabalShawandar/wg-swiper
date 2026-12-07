@@ -63,9 +63,8 @@
     },
     "social": {
       "divider": "or",
-      "apple": "Continue with Apple",
       "google": "Continue with Google",
-      "consentNote": "If you create a new account with Apple or Google, you confirm that you are at least 18 years old and accept the terms of use and the privacy policy."
+      "consentNote": "If you create a new account with Google, you confirm that you are at least 18 years old and accept the terms of use and the privacy policy."
     },
     "signOut": {
       "action": "Sign out",

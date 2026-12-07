@@ -5,7 +5,7 @@ export class ProviderNotConfiguredError extends Error {
   }
 }
 
-/** Thrown when the user closes the Apple sheet or the browser; not shown as an error. */
+/** Thrown when the user closes the OAuth browser; not shown as an error. */
 export class AuthCancelledError extends Error {
   constructor() {
     super('cancelled');

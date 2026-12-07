@@ -1,22 +1,14 @@
-import { Platform } from 'react-native';
-import * as AppleAuthentication from 'expo-apple-authentication';
-import * as Crypto from 'expo-crypto';
 import * as WebBrowser from 'expo-web-browser';
 import { z } from 'zod';
 import { supabase, supabaseAnonKey, supabaseUrl } from '@/lib/supabase';
 import { authRedirectUrl } from './api';
 import { AuthCancelledError, ProviderNotConfiguredError } from './errors';
 
-export type SocialProvider = 'apple' | 'google';
-
-/**
- * Store rule (App Store 4.8): if any third-party login is offered, Sign in with Apple must be
- * offered too. Apple goes first. Use this instead of hard-coding the button list.
- */
-export function visibleSocialProviders(wanted: SocialProvider[]): SocialProvider[] {
-  if (wanted.length === 0) return [];
-  return ['apple', ...wanted.filter((p) => p !== 'apple')];
-}
+// Apple sign-in was removed (no Apple developer account to configure/test it); see issue #54.
+// App Store 4.8 requires Sign in with Apple wherever another third-party login is offered, so
+// this is a tracked gap, not a long-term choice: Apple must come back before any App Store
+// submission, alongside Google.
+export type SocialProvider = 'google';
 
 const settingsSchema = z.object({ external: z.record(z.string(), z.boolean()) });
 
@@ -35,41 +27,7 @@ export async function signInWithProvider(provider: SocialProvider): Promise<void
   const enabled = await fetchEnabledProviders().catch(() => null);
   if (enabled && !enabled[provider]) throw new ProviderNotConfiguredError(provider);
 
-  if (
-    provider === 'apple' &&
-    Platform.OS === 'ios' &&
-    (await AppleAuthentication.isAvailableAsync())
-  ) {
-    return signInWithAppleNative();
-  }
   return signInWithBrowser(provider);
-}
-
-async function signInWithAppleNative() {
-  // Apple gets the SHA-256 of the nonce, Supabase the raw value, which binds the id token to
-  // this request and prevents replay.
-  const rawNonce = Array.from(Crypto.getRandomBytes(32), (b) =>
-    b.toString(16).padStart(2, '0'),
-  ).join('');
-  const hashedNonce = await Crypto.digestStringAsync(Crypto.CryptoDigestAlgorithm.SHA256, rawNonce);
-  let credential: AppleAuthentication.AppleAuthenticationCredential;
-  try {
-    credential = await AppleAuthentication.signInAsync({
-      // Email only: the display name is collected in onboarding (minimal data).
-      requestedScopes: [AppleAuthentication.AppleAuthenticationScope.EMAIL],
-      nonce: hashedNonce,
-    });
-  } catch (e) {
-    if ((e as { code?: string }).code === 'ERR_REQUEST_CANCELED') throw new AuthCancelledError();
-    throw e;
-  }
-  if (!credential.identityToken) throw new Error('apple_no_identity_token');
-  const { error } = await supabase.auth.signInWithIdToken({
-    provider: 'apple',
-    token: credential.identityToken,
-    nonce: rawNonce,
-  });
-  if (error) throw error;
 }
 
 /** OAuth in the system browser with PKCE; the code returns to the app's callback deep link. */

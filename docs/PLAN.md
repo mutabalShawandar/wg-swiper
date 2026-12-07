@@ -150,4 +150,4 @@ Super-like, verification badge, compatibility score, WG-group profiles with mult
 - **App Store rules** for dating/UGC apps: reporting, blocking, moderation, 18+, account deletion are mandatory – built into MVP.
 - **Cold start / liquidity**: launch in one city first (e.g. Berlin or Munich).
 - **Photo moderation**: start with report-based moderation; consider automated checks later.
-- **Apple Sign-In** is required if any other social login is offered.
+- **Apple Sign-In** is required if any other social login is offered. Currently removed (no Apple developer account yet, see issue #54) while Google stays — tracked, must come back before any App Store submission.

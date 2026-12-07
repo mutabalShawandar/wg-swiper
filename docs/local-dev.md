@@ -47,23 +47,23 @@ Until Docker Desktop fixes this, treat the local stack as **reachable from the L
 macOS/Linux users are not known to be affected (Linux's native `docker-proxy`/iptables honor the option directly); this hasn't been independently verified on macOS for this task.
 
 ## Auth config
-Email signup on, confirmations off locally (mail goes to Mailpit anyway), password min 8, JWT expiry 3600 (default). Apple/social providers disabled until configured with env secrets.
+Email signup on, confirmations off locally (mail goes to Mailpit anyway), password min 8, JWT expiry 3600 (default). Google disabled until configured with env secrets.
 
 `config.toml` is tuned for local dev and is **not** applied to the cloud project unless someone runs `supabase config push`. Never push it unchanged.
 
-### Auth providers (Apple, Google)
-Both are in `supabase/config.toml` (`[auth.external.apple]`, `[auth.external.google]`) with `enabled = false` and only `env(...)` references, so locally the app answers "not set up yet" when you tap them. To try them locally, export these in the shell that runs `supabase start` (main checkout), set `enabled = true` locally (don't commit that) and restart the stack:
+### Auth providers (Google)
+**Apple sign-in was removed** (issue #54: no Apple developer account to configure or test it with). App Store 4.8 requires Sign in with Apple back before any App Store submission, since Google is offered — tracked, not forgotten.
+
+Google is in `supabase/config.toml` (`[auth.external.google]`) with `enabled = false` and only an `env(...)` reference, so locally the app answers "not set up yet" when you tap it. To try it locally, export this in the shell that runs `supabase start` (main checkout), set `enabled = true` locally (don't commit that) and restart the stack:
 
 | Env var (name only) | What |
 |---|---|
-| `SUPABASE_AUTH_EXTERNAL_APPLE_CLIENT_ID` | Comma-separated: iOS bundle id (native sign-in) and the Apple Services ID (browser flow on Android) |
-| `SUPABASE_AUTH_EXTERNAL_APPLE_SECRET` | Apple client secret (JWT signed with the Sign in with Apple key) |
 | `SUPABASE_AUTH_EXTERNAL_GOOGLE_CLIENT_ID` | Google OAuth web client id |
 | `SUPABASE_AUTH_EXTERNAL_GOOGLE_SECRET` | Google OAuth web client secret |
 
 - The app needs no provider env vars: it reads which providers are enabled from the public Auth settings endpoint.
 - Redirect: `wgswiper://auth/callback` (in `additional_redirect_urls`). Expo Go uses `exp://<LAN-IP>:8081/--/auth/callback`; add that locally only if you test in Expo Go.
-- Native Apple sign-in needs an iOS development build (`usesAppleSignIn` in `app.json`), not Expo Go. Android uses the browser OAuth flow (PKCE) for both Apple and Google.
+- Google uses the browser OAuth flow (PKCE).
 - Email locally: sign-up needs no confirmation; password-reset mail lands in Mailpit (http://127.0.0.1:54324).
 - Session tokens are stored in the keychain/keystore via `expo-secure-store` (chunked, `apps/mobile/src/lib/secureStorage.ts`).
 
@@ -74,7 +74,7 @@ Both are in `supabase/config.toml` (`[auth.external.apple]`, `[auth.external.goo
 - [ ] Real `site_url` and an explicit redirect-URL allow-list (app scheme + store builds only)
 - [ ] Custom SMTP for auth mail; rate limits reviewed
 - [ ] MFA considered for the admin/dashboard accounts
-- [ ] Apple + Google providers configured from secrets, never from committed files
+- [ ] Google provider configured from secrets, never from committed files; Apple sign-in re-added (issue #54) before submission
 - [ ] API "Exposed schemas" is only `public` (+ `graphql_public`); **never expose `private`** (it holds the security definer functions). The cloud setting is separate from `config.toml`.
 
 ## Local MCP
