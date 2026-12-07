@@ -63,9 +63,8 @@
     },
     "social": {
       "divider": "oder",
-      "apple": "Mit Apple fortfahren",
       "google": "Mit Google fortfahren",
-      "consentNote": "Wenn du mit Apple oder Google ein neues Konto erstellst, bestätigst du, dass du mindestens 18 Jahre alt bist, und akzeptierst die Nutzungsbedingungen und die Datenschutzerklärung."
+      "consentNote": "Wenn du mit Google ein neues Konto erstellst, bestätigst du, dass du mindestens 18 Jahre alt bist, und akzeptierst die Nutzungsbedingungen und die Datenschutzerklärung."
     },
     "signOut": {
       "action": "Abmelden",

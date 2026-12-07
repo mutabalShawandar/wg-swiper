@@ -53,13 +53,12 @@ describe('sign in', () => {
     await i18n.changeLanguage('de');
     await renderWithProviders(<SignInScreen />);
     expect(screen.getByRole('button', { name: 'Anmelden' })).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Mit Apple fortfahren' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Mit Google fortfahren' })).toBeTruthy();
   });
 
-  test('offers Apple wherever Google is offered', async () => {
+  test('offers Google sign-in', async () => {
     await renderWithProviders(<SignInScreen />);
     expect(screen.getByRole('button', { name: 'Continue with Google' })).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Continue with Apple' })).toBeTruthy();
   });
 });
 

@@ -3,12 +3,12 @@ import { useTranslation } from 'react-i18next';
 import { Button, Text, useTheme } from '@/ui';
 import { FormError } from './components';
 import { useSocialSignIn } from './hooks';
-import { visibleSocialProviders, type SocialProvider } from './social';
+import type { SocialProvider } from './social';
 
-// Social logins the product offers; Apple is added by `visibleSocialProviders` (store rule).
+// Apple sign-in removed, see social.ts; Google is the only social provider for now.
 const OFFERED: SocialProvider[] = ['google'];
 
-const ICONS = { apple: 'logo-apple', google: 'logo-google' } as const;
+const ICONS = { google: 'logo-google' } as const;
 
 type Props = {
   /** Return false to block the flow (e.g. consents missing on sign-up). */
@@ -19,7 +19,7 @@ export function SocialButtons({ canStart }: Props) {
   const { t } = useTranslation();
   const { spacing } = useTheme();
   const social = useSocialSignIn();
-  const providers = visibleSocialProviders(OFFERED);
+  const providers = OFFERED;
   if (providers.length === 0) return null;
 
   return (

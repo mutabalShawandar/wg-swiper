@@ -12,7 +12,6 @@
       "expo-localization",
       "expo-secure-store",
       "expo-web-browser",
-      "expo-apple-authentication",
       [
         "expo-image-picker",
         {
@@ -28,8 +27,7 @@
     },
     "ios": {
       "supportsTablet": false,
-      "bundleIdentifier": "de.wgswiper.app",
-      "usesAppleSignIn": true
+      "bundleIdentifier": "de.wgswiper.app"
     },
     "android": {
       "package": "de.wgswiper.app",
