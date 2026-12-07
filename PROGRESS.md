@@ -3,7 +3,7 @@
 Current state of the project and what comes next. Read this first in every session; update it as described in `CLAUDE.md` ("Progress file").
 Public repo: no secrets, keys, personal data or customer details here.
 
-**Last updated:** 2026-12-05
+**Last updated:** 2026-12-07
 
 ## Where we are
 - **Phase:** 0 (Foundation) done, including CI (#9). Phase 1 pairs **P1, P2 and P3 done**.
@@ -35,24 +35,28 @@ Public repo: no secrets, keys, personal data or customer details here.
 | #46 | `scripts/db-start.js`: `spawnSync`'s `status: null` (process never spawned, e.g. `npx` missing) now exits 1 instead of silently reporting success (closes #33) |
 | #47 | First CI in the repo: GitHub Actions, mobile job (lint/typecheck/test/`npm audit --omit=dev --audit-level=high`) + database job (Supabase start/db reset/pgTAP/db lint), least-privilege permissions, every action pinned to a verified commit SHA, zero secrets needed; deliberately omits the loopback-network flag in CI (reasoned: doesn't apply to a single-tenant ephemeral runner) (closes #9) |
 | #48 | Mobile `npm audit`: critical (`cross-spawn`) and high (`ws`) fixed via `expo install --fix` + scoped `overrides` (each verified within every real consumer's semver range); 20 remaining moderate `glob`/`minimatch` findings accepted as residual risk — reachable only via `@expo/fingerprint` (an EAS build-tool helper never invoked here) and Jest internals, never the shipped app, no compatible upstream fix yet (closes #16) |
+| #50 | Least-privilege `.mcp.json` committed: `supabase-local` full dev perms (loopback only), `supabase` cloud/prod scoped to `read_only=true&features=docs,development` (no database/debugging/account/functions/branching), OAuth-only, no token in the file (closes #8) |
+| #51 | Server-side consent records (GDPR Art. 7(1)): `legal_documents`/`user_consents` tables, writes only via `record_consent()` (security definer), reads via `get_consent_status()`; blocking `/consent` screen covers first sign-up and re-consent after a version bump; draft DE/EN terms/privacy text with an explicit "not yet legally reviewed" banner (closes #22) |
+| #53 | Password-reset ("new password") screen + email-confirmation/recovery deep-link handling for `wgswiper://auth/callback`, which previously just redirected home; recovery-vs-confirmation decided from the local PKCE verifier, never a URL param (closes #23) |
+| #55 | Apple sign-in removed (no Apple developer account to configure/test it) — Google-only for now. Deliberate, tracked exception to the "Apple must exist alongside any other social login" guardrail; opened **issue #54**, which blocks any App Store submission until Apple is restored (see Next steps) |
+| #56 | `CLAUDE.md` untracked from the public GitHub repo per your instruction (kept locally, copied by hand into new worktrees going forward); old versions remain visible in already-public git history — not a secret leak (verified: no credentials/PII in any historical version), just a fact worth knowing |
+| #57 | Project `README.md` added (there wasn't one): pitch, 4-image screenshot gallery, tech stack, local dev steps |
 
-Checks on `main` right now: DB 414/414 pgTAP, `db lint` clean (public, private); mobile lint, typecheck and Jest (86/86) pass; `npm audit --omit=dev` is 0 critical/high (20 moderate, accepted risk, see #48); CI (GitHub Actions) green on both jobs for the first time. Dev-only seeker/host test accounts (with the UUID fix from #41) applied to the local stack.
+Also this session: **branch protection enabled on `main`** — a PR is now required (even for admins, no bypass), both CI jobs must pass and the branch must be up to date, force-pushes/deletion blocked. Not a PR, applied directly via the GitHub API at your request.
+
+Checks on `main` right now: DB 448/448 pgTAP, `db lint` clean (public, private); mobile lint, typecheck and Jest (108/108 — grew to 110/110 through #51/#53, then down 2 after #55 removed the Apple-only test cases) all pass; `npm audit --omit=dev` is 0 critical/high (20 moderate, accepted risk, see #48); CI green on both jobs.
 
 ## In progress
-| Task | Issue | Branch / worktree | Status |
-|---|---|---|---|
-| This progress + index update | – | `docs/progress-overnight` in `.worktrees/docs-progress-overnight` | This PR |
-
-Nothing else is mid-flight — every task opened tonight is merged or closed.
+Nothing is mid-flight — every task opened this session is merged or closed, including this progress/index update's own PR.
 
 ## Next steps
-1. **#28** — storage cleanup triggers don't guarantee the backend blob is deleted, only the DB-side row (accepted risk from #27). Must be addressed before/alongside any account-deletion feature (product guardrail requires account deletion to always work).
-2. **#22** — store 18+/terms/privacy consent server-side (currently only enforced client-side at sign-up). Worth prioritizing: this is a GDPR/App-Store compliance gap, not just a nice-to-have.
-3. **#23** — new-password screen + email-confirmation link handling (needed before prod confirmations), strict callback handling.
-4. **#8** — least-privilege `.mcp.json` (the local untracked one isn't yet scoped down).
-5. **#15** — broader privacy/abuse epic: discovery location privacy, listing cap, privacy policy and store labels. (Photo storage/cleanup part is done via #27/#28.)
-6. No chat realtime yet (polling only, by design for this round) — worth revisiting once there's real usage to justify it.
-7. No Android/iOS simulator on this machine — everything tonight was verified via Expo web + live manual testing against the real local stack. Native gesture physics, file-picker flows, and on-device dark-mode behavior (moot now that the app forces light mode, but native chrome like the keyboard/status bar is still unverified on a real device) remain unverified on a simulator/device.
+1. **#54 — re-add Sign in with Apple before any App Store submission.** Removed this session (no Apple developer account); Google-only is fine for continued dev/Play Store work, but this is a hard blocker for iOS App Store submission per the product guardrail and App Store rule 4.8.
+2. **#28** — storage cleanup triggers don't guarantee the backend blob is deleted, only the DB-side row (accepted risk from #27). Must be addressed before/alongside any account-deletion feature (product guardrail requires account deletion to always work).
+3. **#52** — CI's typecheck doesn't actually validate Expo Router's typed routes (`.expo/types/` is gitignored and never regenerated in CI, so `tsc --noEmit` silently never exercises that check on a fresh checkout). Not a regression, not security — a latent tooling gap in CI (#47).
+4. **#15** — broader privacy/abuse epic: discovery location privacy, listing cap, privacy policy and store labels. (Photo storage/cleanup part is done via #27/#28.)
+5. No chat realtime yet (polling only, by design for this round) — worth revisiting once there's real usage to justify it.
+6. No Android/iOS simulator on this machine — everything verified via Expo web + live manual testing against the real local stack. Native gesture physics, file-picker flows, and on-device chrome (keyboard/status bar) remain unverified on a simulator/device.
+7. The draft terms/privacy text shipped in #51 is explicitly **not lawyer-reviewed** — flagged with an in-app banner, must not go to production as-is.
 
 ## Blockers / watch out
 - Local Supabase stack runs from the main checkout on `local-network`. Worktrees only run `db reset` / `test db` / `db lint` with `--network-id local-network`, never `start`/`stop`.
@@ -61,5 +65,6 @@ Nothing else is mid-flight — every task opened tonight is merged or closed.
 - On Windows, removing a worktree can fail with "Filename too long" (`node_modules`); use the `fs.rmSync` fallback in `CLAUDE.md`, only under `.worktrees/`. If that fallback also fails with `EPERM`, something inside the worktree still has an open file handle — check for a lingering dev server (e.g. `npx expo start --web`) a task left running and stop it first (`netstat -ano` for the port, then stop that PID), then retry.
 - No Android/iOS simulator is installed on this machine; UI screenshots and manual verification use Expo web only.
 - Dev-only seeker/host test accounts (seeded via PR #27, ids fixed in #41, a real match added in #44) are **not** auto-applied by `supabase db reset` (they broke pgTAP tests that count rows globally). After any reset, reapply by hand: `docker exec -i supabase_db_wg-swiper psql -U postgres -d postgres < supabase/seed/dev-accounts.sql` then `bash supabase/seed/upload-dev-photos.sh`. Credentials are in that SQL file (public repo: fixed, clearly-fake, `.local`-domain, dev-only — never reused for anything real).
-- The local untracked `.mcp.json` is not least-privilege; don't commit it or point it at prod (#8).
-- The app was briefly phone-tested over WiFi tonight (local Supabase temporarily reachable on the LAN, not just loopback) — check `apps/mobile/.env` isn't still pointed at a LAN IP if you want pure-local/loopback-only testing again, and consider whether the stack should be stopped if it's not actively being used.
+- **`apps/mobile/.env` is still pointed at a LAN IP** (from phone-testing over WiFi one session), and the local Supabase stack is currently partially running. If you're not actively phone-testing, point `.env` back at `127.0.0.1:54321` and/or stop the stack (`npm run db:stop` from the repo root) — the known Windows/Docker port-forwarder gap (#7) means it may be reachable beyond loopback while running.
+- **`CLAUDE.md` is no longer tracked by git** (per your instruction, #56) — it lives locally only, in every checkout. `git worktree add` will **not** bring a copy into a new worktree (untracked files aren't carried over); copy it by hand right after creating one, e.g. `cp CLAUDE.md .worktrees/<name>/CLAUDE.md`, before starting work there. A fresh clone of this repo (CI, a new contributor) will not have it at all — that's intended.
+- **`main` now has branch protection** (added this session): a PR + both CI checks are required to merge, enforced even for admins, no exceptions. If a merge is ever unexpectedly rejected, check this before assuming something else is broken.

@@ -2,10 +2,10 @@
 title: Apple sign-in removed (Google-only social login for now)
 type: fix
 branch: fix/remove-apple-signin
-pr: https://github.com/mutabalShawandar/wg-swiper/pull/TBD
+pr: https://github.com/mutabalShawandar/wg-swiper/pull/55
 status: done
 date: 2026-12-07
-security: pending
+security: SAFE @ 10b4c39
 ---
 <!-- Public repo. Names only, never values: no keys, tokens, URLs with secrets, logs, emails or personal data. -->
 

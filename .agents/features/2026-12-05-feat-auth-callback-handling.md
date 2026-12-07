@@ -2,10 +2,10 @@
 title: Auth callback handling (recovery, email confirmation, strict param validation)
 type: feature
 branch: feat/auth-callback-handling
-pr: PENDING (opened against main, see PR description for number/URL)
+pr: https://github.com/mutabalShawandar/wg-swiper/pull/53
 status: done
 date: 2026-12-05
-security: pending
+security: SAFE
 ---
 <!-- Public repo. Names only, never values: no keys, tokens, URLs with secrets, logs, emails or personal data. -->
 

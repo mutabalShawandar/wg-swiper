@@ -2,10 +2,10 @@
 title: Project README with screenshots
 type: change
 branch: docs/readme
-pr: https://github.com/mutabalShawandar/wg-swiper/pull/TBD
+pr: https://github.com/mutabalShawandar/wg-swiper/pull/57
 status: done
 date: 2026-12-07
-security: pending
+security: SAFE @ 1011068
 ---
 <!-- Public repo. Names only, never values: no keys, tokens, URLs with secrets, logs, emails or personal data. -->
 
