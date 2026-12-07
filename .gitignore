@@ -14,3 +14,5 @@ supabase/.temp/
 .claude/settings.local.json
 # Git worktrees live inside the repo, never committed
 .worktrees/
+CLAUDE.md
+NIGHT_SUMMARY.md
