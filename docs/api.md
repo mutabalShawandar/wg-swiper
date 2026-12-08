@@ -71,8 +71,8 @@ RLS: select/insert/update/delete own rows. Updatable column: `position` only. To
 |---|---|---|
 | profile_id | uuid PK | FK profiles, default `auth.uid()`, cascade |
 | city | text | required, 1-80 chars (trimmed) |
-| location | geography(Point) | optional search centre; **private**, owner-only |
-| radius_km | smallint | 1-100, default 10 |
+| location | geography(Point) | optional search centre; **private**, owner-only; populated by the mobile client via the `geocode-city` Edge Function (#65, see "Edge Functions" below) |
+| radius_km | smallint | 1-100, default 10; set to 15 alongside `location` when geocoding succeeds (#65) |
 | budget_min / budget_max | integer (EUR/month, warm) | 0-10000; `budget_min <= budget_max`; `budget_max` required, `budget_min` default 0 |
 | move_in_from / move_in_to | date | optional; `from <= to` when both set |
 | stay_months | smallint | 1-120; null = open-ended (unbefristet) |
@@ -155,6 +155,66 @@ Same for one listing's photos; the caller must own the listing (another host's l
 ```ts
 await supabase.rpc('reorder_listing_photos', { p_listing_id: listingId, p_photo_ids: [cover, second] });
 ```
+
+## Edge Functions
+
+### `geocode-city` (#65)
+Resolves a city name to coordinates, used to populate `seeker_prefs.location`/`radius_km` (see above) so `get_discovery_feed()`'s radius/distance fit rule (`private.listing_fits_prefs`) has real points to work with instead of only ever hitting its exact-city-string fallback. Source: `supabase/functions/geocode-city`. Server-side only -- the Nominatim call happens inside the function; no key is embedded in, or needed by, client code.
+
+**Auth.** This project's default `verify_jwt` applies (no per-function override in `supabase/config.toml`), so the gateway rejects any request without a valid JWT. On top of that, the function itself reads the already-verified JWT's `role` claim and requires `authenticated`, rejecting a request carrying only the public anon key -- otherwise anyone with the (public) anon key could spend this project's Nominatim quota without ever signing in.
+
+**Request:** `POST { city: string }` -- 1-80 chars after trimming (same bound as the mobile `citySchema`).
+**Response:** `200 { lat: number, lon: number }` on a resolved city, or `200 null` for an unknown city, any upstream failure, a per-user rate limit, or the global throttle (see "Abuse/quota controls" below). Deliberately never 5xx's for any of those -- a seeker must always be able to save city-only prefs even when geocoding isn't available right now.
+
+**Abuse/quota controls (#67).** Nominatim's usage policy caps public use at ~1 req/s and asks callers to cache results; without limits, one scripted account (or enough concurrent callers) risks getting this project's egress IP banned. Three layers, all server-side, all fail open to a plain `null` response rather than ever blocking a save:
+1. **Negative caching** -- an unknown city is cached as a miss too (`private.geocode_cache.found = false`), so a repeated/unique nonsense string only ever costs one real Nominatim lookup, never one per request. Only a genuine confirmed "no match" is cached this way; a Nominatim outage, non-2xx response, timeout, or unexpected response shape is *not* cached (it would otherwise bake a false "this city doesn't exist" into the cache for every future user).
+2. **Per-user budget** (`private.geocode_calls`) -- at most 10 *uncached* lookups per signed-in user (JWT `sub`) per rolling hour; a cache hit never counts against this. The function opportunistically deletes its own stale rows so this never grows without bound.
+3. **Global throttle** (`private.geocode_throttle`) -- a single-row "reserve a slot" check (`pg_try_advisory_xact_lock` plus a last-call timestamp, committed immediately so the lock is never held for the network call itself) keeps concurrent callers from exceeding Nominatim's ~1 req/s limit in aggregate, regardless of how many different users are calling at once.
+
+| Status | Body | When |
+|---|---|---|
+| 200 | `{ lat, lon }` \| `null` | normal response (including a miss, upstream failure, rate limit, or throttle -- see above) |
+| 400 | `{ error: 'invalid_json' }` | request body isn't valid JSON |
+| 400 | `{ error: 'invalid_city' }` | `city` missing, not a string, empty, or over 80 chars |
+| 401 | `{ error: 'unauthenticated' }` | caller's JWT `role` claim isn't `authenticated` |
+| 405 | `{ error: 'method_not_allowed' }` | request method isn't `POST` |
+| 500 | `{ error: 'db_unavailable' }` | `SUPABASE_DB_URL` isn't set in the function's environment |
+
+```ts
+const { data, error } = await supabase.functions.invoke('geocode-city', { body: { city: 'Köln' } });
+// data: { lat: number, lon: number } | null (on success; `error` is set on a non-2xx response)
+```
+
+**Geocoding source.** [Nominatim](https://nominatim.org)'s public search API, restricted to Germany (`countrycodes=de`), called with a `User-Agent` header identifying this project (default `wg-swiper/0.1 (+https://github.com/mutabalShawandar/wg-swiper)`, overridable via the `GEOCODE_USER_AGENT` function secret -- no API key exists or is needed, and this value must never be a personal name/email). The outbound call has a 5s timeout (`AbortSignal.timeout`). Per Nominatim's [usage policy](https://operations.osmfoundation.org/policies/nominatim/) (max ~1 req/s, identify with a real User-Agent, cache results), every lookup checks `private.geocode_cache` first (keyed by a normalized -- trimmed, lowercased -- city name) and only calls out to Nominatim on a cache miss, subject to the per-user/global limits above, writing the result (positive or confirmed-negative) back; a repeat lookup of an already-seen city never calls Nominatim again regardless of who asks.
+
+### `private.geocode_cache` (#65, #67)
+| Column | Type | Notes |
+|---|---|---|
+| city | text PK | normalized (`city = lower(btrim(city))`), 1-80 chars |
+| found | boolean | default `true`; `false` = a cached "Nominatim confirmed no match" (negative cache, #67) |
+| lat / lon | double precision | required and bounded to `[-90, 90]` / `[-180, 180]` when `found`; both `null` when not `found` (CHECK `geocode_cache_found_shape` pins this) |
+| source | text | default `'nominatim'`, 1-40 chars |
+| created_at | timestamptz | |
+
+Lives in `private`, never exposed via PostgREST (not in `api.schemas`, `supabase/config.toml`). RLS enabled with an explicit deny-all policy for `anon`/`authenticated`, and no table grant to either role -- defense in depth, since `private` schemas are already unreachable over the Data API regardless of grants. The only thing that can read or write it is the `geocode-city` function's own Postgres connection (`SUPABASE_DB_URL`, one of the project's default Edge Function secrets -- see that function's source comments), which talks to Postgres directly rather than through PostgREST and so isn't affected by the schema restriction or by RLS/grants.
+
+### `private.geocode_calls` (#67)
+| Column | Type | Notes |
+|---|---|---|
+| user_id | uuid | FK `profiles`, cascade; one row per *uncached* lookup attempt, not per request |
+| called_at | timestamptz | |
+
+Backs the 10-uncached-lookups-per-hour-per-user budget above. Same lockdown as `geocode_cache` (RLS, deny-all policy, zero grants). The function deletes a user's own rows older than the rolling 1-hour window before counting, so this self-prunes without a separate cleanup job.
+
+### `private.geocode_throttle` (#67)
+| Column | Type | Notes |
+|---|---|---|
+| id | boolean PK | CHECK `id` (i.e. must be `true`) -- together with the PK this pins the table to exactly one row |
+| last_called_at | timestamptz | last time any caller actually reserved a Nominatim call slot |
+
+Backs the global ~1 req/s throttle above. Same lockdown as the other two tables. Seeded with its one row (`id = true, last_called_at = null`) by the migration; never inserted into again, only updated.
+
+**Mobile client (#65).** `apps/mobile/src/features/profile/api.ts`'s `upsertSeekerPrefs` -- used by both the onboarding wizard (`apps/mobile/src/features/onboarding/hooks.ts`'s `useFinishOnboarding`) and the profile-edit search-prefs card -- calls `geocode-city` with the entered city before saving. When it resolves, the upsert payload gains `location` (as `SRID=4326;POINT(<lon> <lat>)`) and `radius_km: 15` alongside the existing `city`/`budget_max`/`preferred_wg_types`/`move_in_from` fields; a miss, network error, malformed response, or a call that takes longer than 8 s (`GEOCODE_TIMEOUT_MS`) writes `location: null` (so a point left over from a previous city can never keep radius matching around the old one) and leaves `radius_km` untouched, instead of throwing, so saving city-only prefs always still works. There is one shared implementation (`upsertSeekerPrefs`), not two -- both call sites get geocoding "for free" since the onboarding hook already delegates to it.
 
 ## Storage (photos) (#26)
 

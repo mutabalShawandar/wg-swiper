@@ -1,12 +1,16 @@
 -- Schema-wide guards so a future table or function can't silently skip them.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(5);
+select plan(6);
 
+-- `private` is included alongside `public` from here on (issue #65 adds the first table there,
+-- `private.geocode_cache`): CLAUDE.md's "every table has RLS with explicit policies" isn't
+-- scoped to only the schemas PostgREST happens to expose.
 select is(
   (select array_agg(c.relname::text order by c.relname) from pg_class c
-    where c.relnamespace = 'public'::regnamespace and c.relkind in ('r', 'p') and not c.relrowsecurity),
-  null, 'every public table has RLS enabled');
+    where c.relnamespace in ('public'::regnamespace, 'private'::regnamespace)
+      and c.relkind in ('r', 'p') and not c.relrowsecurity),
+  null, 'every public/private table has RLS enabled');
 
 select is(
   (select array_agg(c.relname::text order by c.relname) from pg_class c
@@ -17,9 +21,16 @@ select is(
 
 select is(
   (select array_agg(c.relname::text order by c.relname) from pg_class c
-    where c.relnamespace = 'public'::regnamespace and c.relkind in ('r', 'p')
+    where c.relnamespace = 'private'::regnamespace and c.relkind in ('r', 'p', 'v', 'm')
+      and (has_table_privilege('anon', c.oid, 'select') or has_table_privilege('anon', c.oid, 'insert')
+        or has_table_privilege('anon', c.oid, 'update') or has_table_privilege('anon', c.oid, 'delete'))),
+  null, 'anon has no table privileges in private');
+
+select is(
+  (select array_agg(c.relname::text order by c.relname) from pg_class c
+    where c.relnamespace in ('public'::regnamespace, 'private'::regnamespace) and c.relkind in ('r', 'p')
       and not exists (select 1 from pg_policy p where p.polrelid = c.oid)),
-  null, 'every public table has at least one policy');
+  null, 'every public/private table has at least one policy');
 
 -- Only the signup trigger function may be security definer in public.
 select is(

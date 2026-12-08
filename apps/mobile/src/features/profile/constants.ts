@@ -18,6 +18,23 @@ export const PHOTO_SIGNED_URL_TTL = 3600;
 /** Must stay inside the bucket's `allowed_mime_types` (PR #27): jpeg, png, webp only — no gif/heic. */
 export const ALLOWED_PHOTO_EXTENSIONS = ['jpg', 'jpeg', 'png', 'webp'] as const;
 
+/** Name of the `geocode-city` Supabase Edge Function (issue #65), invoked via `supabase.functions`. */
+export const GEOCODE_CITY_FUNCTION = 'geocode-city';
+
+/**
+ * Search radius saved alongside a freshly geocoded `seeker_prefs.location` (issue #65). Only
+ * applied when geocoding succeeds; an existing `radius_km` is left untouched otherwise (the
+ * column default is 10, see `supabase/migrations/20261204102546_seeker_prefs.sql`).
+ */
+export const DEFAULT_SEEKER_RADIUS_KM = 15;
+
+/**
+ * Client-side cap on the optional `geocode-city` call. Geocoding must never hold up Save /
+ * Finish: the function's own Nominatim fetch times out at 5 s, so this leaves headroom for
+ * cold starts and network latency before falling back to city-string matching.
+ */
+export const GEOCODE_TIMEOUT_MS = 8000;
+
 /** `wg_type` enum values (`docs/api.md`); UI labels come from i18n `wgType.<value>`. */
 export const WG_TYPES = [
   'zweck_wg',

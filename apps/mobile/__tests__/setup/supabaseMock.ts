@@ -34,6 +34,14 @@ let storageResults: {
   remove: { data: null, error: null },
   createSignedUrls: { data: [], error: null },
 };
+/**
+ * `supabase.functions.invoke(name, ...)` results, keyed by function name. Defaults to a
+ * geocoding miss (`null`, no error) so existing onboarding/profile tests that don't care about
+ * geocoding (issue #65) keep saving prefs the same way they did before it existed.
+ */
+let functionResults: Record<string, Result> = {
+  'geocode-city': { data: null, error: null },
+};
 
 const ok = <T>(data: T) => Promise.resolve({ data, error: null });
 
@@ -110,11 +118,20 @@ function createStorage() {
   };
 }
 
+function createFunctions() {
+  return {
+    invoke: jest.fn((name: string) =>
+      Promise.resolve(functionResults[name] ?? { data: null, error: null }),
+    ),
+  };
+}
+
 export const supabase = {
   auth: createAuth(),
   from: createFrom(),
   rpc: jest.fn((name: string) => Promise.resolve(rpcResults[name] ?? { data: null, error: null })),
   storage: createStorage(),
+  functions: createFunctions(),
 };
 
 export const supabaseModule = {
@@ -133,12 +150,14 @@ export function resetSupabaseMock() {
     remove: { data: null, error: null },
     createSignedUrls: { data: [], error: null },
   };
+  functionResults = { 'geocode-city': { data: null, error: null } };
   Object.assign(supabase.auth, createAuth());
   supabase.from = createFrom();
   supabase.rpc = jest.fn((name: string) =>
     Promise.resolve(rpcResults[name] ?? { data: null, error: null }),
   );
   supabase.storage = createStorage();
+  supabase.functions = createFunctions();
 }
 
 export function emitAuth(event: AuthChangeEvent, session: Session | null) {
@@ -159,6 +178,11 @@ export function setTableResult(table: string, result: Result) {
 
 export function setRpcResult(name: string, result: Result) {
   rpcResults[name] = result;
+}
+
+/** `supabase.functions.invoke(name, ...)` result override, e.g. the `geocode-city` function. */
+export function setFunctionResult(name: string, result: Result) {
+  functionResults[name] = result;
 }
 
 type ConsentStatusOverride = {
