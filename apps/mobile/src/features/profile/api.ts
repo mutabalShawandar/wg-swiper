@@ -2,6 +2,8 @@ import * as Crypto from 'expo-crypto';
 import { z } from 'zod';
 import { supabase } from '@/lib/supabase';
 import {
+  DEFAULT_SEEKER_RADIUS_KM,
+  GEOCODE_CITY_FUNCTION,
   MAX_PHOTOS,
   PHOTO_SIGNED_URL_TTL,
   PROFILE_PHOTO_BUCKET,
@@ -66,13 +68,49 @@ export async function fetchSeekerPrefs(userId: string): Promise<SeekerPrefsRow |
   return data ? seekerPrefsRowSchema.parse(data) : null;
 }
 
-/** Upsert on `profile_id`; requires the caller to already be an onboarded seeker. */
+const geocodeResultSchema = z
+  .object({
+    lat: z.number().min(-90).max(90),
+    lon: z.number().min(-180).max(180),
+  })
+  .nullable();
+
+/**
+ * Resolves a city to coordinates via the `geocode-city` Edge Function (server-side Nominatim
+ * call + cache, see `supabase/functions/geocode-city`). Issue #65: never throws -- a geocoding
+ * miss, network error, or malformed response must not block saving search prefs, since
+ * `get_discovery_feed()`'s exact-city-string fallback keeps working without a `location` point.
+ */
+async function geocodeCity(city: string): Promise<{ lat: number; lon: number } | null> {
+  try {
+    const { data, error } = await supabase.functions.invoke(GEOCODE_CITY_FUNCTION, {
+      body: { city },
+    });
+    if (error) return null;
+    return geocodeResultSchema.parse(data);
+  } catch {
+    // Network failure, or a response shape that doesn't even match the nullable schema above.
+    return null;
+  }
+}
+
+/**
+ * Upsert on `profile_id`; requires the caller to already be an onboarded seeker. Geocodes
+ * `input.city` first (issue #65) and, when that resolves, includes a real `location` point and
+ * a default `radius_km` alongside the existing fields -- that's what lets `get_discovery_feed()`
+ * use its radius-matching branch instead of falling back to exact city-name string matching.
+ */
 export async function upsertSeekerPrefs(input: SeekerPrefsInput): Promise<void> {
+  const geocoded = await geocodeCity(input.city);
   const { error } = await supabase.from('seeker_prefs').upsert({
     city: input.city,
     budget_max: input.budgetMax,
     preferred_wg_types: input.preferredWgTypes,
     move_in_from: input.moveInFrom === '' ? null : input.moveInFrom,
+    ...(geocoded && {
+      location: `SRID=4326;POINT(${geocoded.lon} ${geocoded.lat})`,
+      radius_km: DEFAULT_SEEKER_RADIUS_KM,
+    }),
   });
   if (error) throw error;
 }

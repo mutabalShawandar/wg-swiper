@@ -46,6 +46,9 @@ export function useFinishOnboarding() {
     mutationFn: async ({ role, seekerPrefs, tagSlugs }: FinishInput) => {
       await completeOnboarding(role);
       if (seekerPrefs) {
+        // Geocodes `seekerPrefs.city` and folds a real `location`/`radius_km` into the payload
+        // when that resolves (issue #65); shared with the profile-edit search-prefs card below
+        // since both save paths call the same `upsertSeekerPrefs`.
         await upsertSeekerPrefs({
           city: seekerPrefs.city,
           budgetMax: seekerPrefs.budgetMax,
