@@ -20,8 +20,12 @@
 set -euo pipefail
 
 STATUS_JSON=$(npx supabase status -o json 2>/dev/null || npx supabase status 2>/dev/null | grep -o '{.*}')
-API_URL=$(printf '%s' "$STATUS_JSON" | grep -o '"API_URL":"[^"]*"' | cut -d'"' -f4)
-SERVICE_ROLE_KEY=$(printf '%s' "$STATUS_JSON" | grep -o '"SERVICE_ROLE_KEY":"[^"]*"' | cut -d'"' -f4)
+# sed, not grep -o '"KEY":"value"': newer Supabase CLI versions pretty-print this JSON
+# ("KEY": "value", with a space after the colon), which the old no-space grep pattern
+# silently never matched, so API_URL/SERVICE_ROLE_KEY came back empty. Tolerating
+# optional whitespace around the colon works for either compact or pretty-printed output.
+API_URL=$(printf '%s' "$STATUS_JSON" | sed -n 's/.*"API_URL"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p')
+SERVICE_ROLE_KEY=$(printf '%s' "$STATUS_JSON" | sed -n 's/.*"SERVICE_ROLE_KEY"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p')
 
 if [ -z "$API_URL" ] || [ -z "$SERVICE_ROLE_KEY" ]; then
   echo "Could not read API_URL / SERVICE_ROLE_KEY from 'supabase status'. Is the local stack running?" >&2
