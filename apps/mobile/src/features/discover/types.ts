@@ -41,9 +41,9 @@ export type SeekerCard = CardBase & {
 export type ListingCard = CardBase & {
   kind: 'listing';
   /**
-   * The nearest fitting listing of up to 5 the row can carry (see `docs/api.md`
-   * "get_discovery_feed"); only the nearest is shown on the card for now (no in-card carousel
-   * yet -- see the `.agents/` entry for this branch).
+   * The best-matching (highest compatibility score, #66) of up to 5 fitting listings the row
+   * can carry (see `docs/api.md` "get_discovery_feed"); only that top one is shown on the card
+   * for now (no in-card carousel yet -- see the `.agents/` entry for this branch).
    */
   rentWarm: number;
   rentCold?: number;
