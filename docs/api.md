@@ -71,8 +71,8 @@ RLS: select/insert/update/delete own rows. Updatable column: `position` only. To
 |---|---|---|
 | profile_id | uuid PK | FK profiles, default `auth.uid()`, cascade |
 | city | text | required, 1-80 chars (trimmed) |
-| location | geography(Point) | optional search centre; **private**, owner-only |
-| radius_km | smallint | 1-100, default 10 |
+| location | geography(Point) | optional search centre; **private**, owner-only; populated by the mobile client via the `geocode-city` Edge Function (#65, see "Edge Functions" below) |
+| radius_km | smallint | 1-100, default 10; set to 15 alongside `location` when geocoding succeeds (#65) |
 | budget_min / budget_max | integer (EUR/month, warm) | 0-10000; `budget_min <= budget_max`; `budget_max` required, `budget_min` default 0 |
 | move_in_from / move_in_to | date | optional; `from <= to` when both set |
 | stay_months | smallint | 1-120; null = open-ended (unbefristet) |
@@ -155,6 +155,44 @@ Same for one listing's photos; the caller must own the listing (another host's l
 ```ts
 await supabase.rpc('reorder_listing_photos', { p_listing_id: listingId, p_photo_ids: [cover, second] });
 ```
+
+## Edge Functions
+
+### `geocode-city` (#65)
+Resolves a city name to coordinates, used to populate `seeker_prefs.location`/`radius_km` (see above) so `get_discovery_feed()`'s radius/distance fit rule (`private.listing_fits_prefs`) has real points to work with instead of only ever hitting its exact-city-string fallback. Source: `supabase/functions/geocode-city`. Server-side only -- the Nominatim call happens inside the function; no key is embedded in, or needed by, client code.
+
+**Auth.** This project's default `verify_jwt` applies (no per-function override in `supabase/config.toml`), so the gateway rejects any request without a valid JWT. On top of that, the function itself reads the already-verified JWT's `role` claim and requires `authenticated`, rejecting a request carrying only the public anon key -- otherwise anyone with the (public) anon key could spend this project's Nominatim quota without ever signing in.
+
+**Request:** `POST { city: string }` -- 1-80 chars after trimming (same bound as the mobile `citySchema`).
+**Response:** `200 { lat: number, lon: number }` on a resolved city, or `200 null` for an unknown city or any upstream failure. Deliberately never 5xx's for a geocoding miss -- a seeker must always be able to save city-only prefs even when geocoding fails.
+
+| Status | Body | When |
+|---|---|---|
+| 200 | `{ lat, lon }` \| `null` | normal response (including a miss/upstream failure, see above) |
+| 400 | `{ error: 'invalid_json' }` | request body isn't valid JSON |
+| 400 | `{ error: 'invalid_city' }` | `city` missing, not a string, empty, or over 80 chars |
+| 401 | `{ error: 'unauthenticated' }` | caller's JWT `role` claim isn't `authenticated` |
+| 405 | `{ error: 'method_not_allowed' }` | request method isn't `POST` |
+| 500 | `{ error: 'db_unavailable' }` | `SUPABASE_DB_URL` isn't set in the function's environment |
+
+```ts
+const { data, error } = await supabase.functions.invoke('geocode-city', { body: { city: 'Köln' } });
+// data: { lat: number, lon: number } | null (on success; `error` is set on a non-2xx response)
+```
+
+**Geocoding source.** [Nominatim](https://nominatim.org)'s public search API, restricted to Germany (`countrycodes=de`), called with a generic `User-Agent: wg-swiper-dev (local)` header -- no API key exists or is needed. Per Nominatim's [usage policy](https://operations.osmfoundation.org/policies/nominatim/) (max ~1 req/s, identify with a real User-Agent, cache results), every lookup checks `private.geocode_cache` first (keyed by a normalized -- trimmed, lowercased -- city name) and only calls out to Nominatim on a cache miss, writing the result back; a repeat lookup of an already-seen city never calls Nominatim again.
+
+### `private.geocode_cache` (#65)
+| Column | Type | Notes |
+|---|---|---|
+| city | text PK | normalized (`city = lower(btrim(city))`), 1-80 chars |
+| lat / lon | double precision | bounded to `[-90, 90]` / `[-180, 180]` |
+| source | text | default `'nominatim'`, 1-40 chars |
+| created_at | timestamptz | |
+
+Lives in `private`, never exposed via PostgREST (not in `api.schemas`, `supabase/config.toml`). RLS enabled with an explicit deny-all policy for `anon`/`authenticated`, and no table grant to either role -- defense in depth, since `private` schemas are already unreachable over the Data API regardless of grants. The only thing that can read or write it is the `geocode-city` function's own Postgres connection (`SUPABASE_DB_URL`, one of the project's default Edge Function secrets -- see that function's source comments), which talks to Postgres directly rather than through PostgREST and so isn't affected by the schema restriction or by RLS/grants.
+
+**Mobile client (#65).** `apps/mobile/src/features/profile/api.ts`'s `upsertSeekerPrefs` -- used by both the onboarding wizard (`apps/mobile/src/features/onboarding/hooks.ts`'s `useFinishOnboarding`) and the profile-edit search-prefs card -- calls `geocode-city` with the entered city before saving. When it resolves, the upsert payload gains `location` (as `SRID=4326;POINT(<lon> <lat>)`) and `radius_km: 15` alongside the existing `city`/`budget_max`/`preferred_wg_types`/`move_in_from` fields; a miss, network error, or malformed response just omits those two fields instead of throwing, so saving city-only prefs always still works. There is one shared implementation (`upsertSeekerPrefs`), not two -- both call sites get geocoding "for free" since the onboarding hook already delegates to it.
 
 ## Storage (photos) (#26)
 
