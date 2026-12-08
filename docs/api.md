@@ -330,7 +330,7 @@ await supabase.rpc('report_user', { p_target: profileId, p_reason: 'harassment',
 
 ### `get_discovery_feed(p_limit int default 20, p_cursor text default null)`
 The swipe stack for the caller. **One card per person** (swipes target profiles):
-- **Seeker** → host cards. A host appears if they are onboarded and have at least one active, unexpired listing that fits the seeker's `seeker_prefs`; the card carries up to 5 fitting listings (nearest first). Without saved prefs a seeker sees every host with an active listing (no filters, no distance).
+- **Seeker** → host cards. A host appears if they are onboarded and have at least one active, unexpired listing that fits the seeker's `seeker_prefs`; the card carries up to 5 fitting listings (best-scoring first, see **Ranking** below). Without saved prefs a seeker sees every host with an active listing (no filters, no distance).
 - **Host** → seeker cards. A seeker appears if they are onboarded, saved `seeker_prefs`, and those prefs fit at least one of the host's active listings. A host without an active listing gets an empty feed; seekers without prefs are not shown to hosts.
 - Excluded both ways: yourself, anyone you already swiped, blocks in either direction, and anyone you have (or had) a match with. Someone who passed on you is **not** hidden (that would leak their pass).
 
@@ -346,8 +346,8 @@ Returns rows:
 | bio | text \| null | ✓ | ✓ |
 | tag_slugs | text[] | sorted slugs | ✓ |
 | photo_paths | text[] | profile photos by position | ✓ |
-| city / district / plz | text \| null | of the nearest listing | `city` = search city; district/plz null |
-| distance_km | int \| null | to the nearest listing | from search point to the host's nearest fitting listing |
+| city / district / plz | text \| null | of the top-scoring listing | `city` = search city; district/plz null |
+| distance_km | int \| null | to the top-scoring listing | from search point to the top-scoring one of the host's fitting listings |
 | listings | jsonb \| null | array, see below | null |
 | budget_min / budget_max | int \| null | null | ✓ |
 | move_in_from / move_in_to | date \| null | null | ✓ |
@@ -366,7 +366,19 @@ type DiscoveryListing = {
 };
 ```
 
-**Paging.** Order: `distance_km` ascending (unknown last), then `profile_id`. Keyset cursor `"<sort>:<uuid>"` (treat as opaque). `p_limit` is clamped to 1..50 (null → 20). A malformed cursor → `22023`. Cards you swipe drop out, so re-fetching page 1 after swiping is also fine.
+**Ranking (#66).** Within the eligible set that `listing_fits_prefs` already produced, cards are ordered by `private.compatibility_score(p_seeker_profile_id, p_listing_id)` descending -- a seeker-centric, weighted 0..100 fit score that re-ranks Discover; it never changes *which* rows pass the filter, only their order. See `.agents/decisions/2026-12-08-matching-score-no-external-library.md` for why this is a custom SQL function rather than an external matching library (the well-known ones, e.g. matchingR/Irving's stable-roommate algorithm, solve one-shot pairing assignment, not a ranked swipeable list). Weights (tunable, not a product promise):
+
+| Factor | Weight | What it measures |
+|---|---|---|
+| Shared lifestyle tags | 30 | `profile_tags` overlap between seeker and host, capped at 4 shared tags for full credit |
+| Budget margin | 25 | how comfortably `rent_warm` sits under `budget_max`, relative to the seeker's whole `budget_min..budget_max` band (not just the pass/fail the filter already does) |
+| `wg_type` match quality | 20 | 1.0 exact match to `preferred_wg_types`; 0.6 seeker had no preference; 0.2 a type outside the preference (already excluded by the filter, but the score must not error on it) |
+| Distance | 15 | coarse distance (see below) when the seeker has a search point; a neutral 0.5 when they don't -- null-safe, ties into #65 |
+| Move-in overlap | 10 | how close `listings.available_from` is to `seeker_prefs.move_in_from`; neutral 0.5 when either side has no date |
+
+For a host's seeker cards, the score is computed per (seeker, one of the host's fitting listings) and the **best**-scoring listing drives both the sort key and the `distance_km`/listing shown; a seeker without saved `seeker_prefs` falls back to the neutral defaults above for every factor except tag overlap. `private.compatibility_score` is internal (not directly callable by any client role) and `stable`, `set search_path = ''`.
+
+**Paging.** Order: compatibility score descending (ties broken by `profile_id`). Keyset cursor `"<sort>:<uuid>"` (treat as opaque; `<sort>` is the inverted, integer-scaled score, not a distance). `p_limit` is clamped to 1..50 (null → 20). A malformed cursor → `22023`. Cards you swipe drop out, so re-fetching page 1 after swiping is also fine.
 
 **Privacy guarantees (#15).** Never returned: `location` points, `birthdate`, email, `host_id`, or any coordinates. `distance_km` is computed between points snapped to a ~2 km grid (0.03° lon × 0.02° lat, about 2.0 × 2.2 km in Germany) and rounded **up** to whole km with a minimum of 3 (show `3` as "< 3 km"). The caller can't pass a point or radius: the feed uses only their own stored prefs/listings. **Realistic precision:** someone who keeps moving their own search point and re-querying can find at most the ~2 × 2.2 km grid cell (about 4-5 km²) of a listing, never its position; in dense cities that is coarser than the district shown anyway, in rural areas it can narrow things to a village or a few streets. Rate limits on location changes and feed calls (P6) will make such probing slower. The same applies to a seeker's search point seen from the host side.
 
@@ -380,9 +392,9 @@ const { data } = await supabase.rpc('get_discovery_feed', { p_limit: 20, p_curso
 The caller's **active** matches, newest first, with the other person's card (same privacy rules; no location, distance, birthdate or email). Errors: `42501` not authenticated.
 
 **Mobile client (#42).** `apps/mobile/src/features/discover` (`useDiscoverFeed`/`useSwipe`, `api.ts`, `schema.ts`) wires the Discover screen to the two RPCs above, replacing the earlier mock-data placeholder from #13. A few mapping notes for anyone touching the contract later:
-- `listings` has no `title` column (there isn't one in `public.listings`); the mobile card's heading is synthesized client-side from `wg_type` + place instead. Only the **nearest** of up to 5 listings on a host card is shown for now (no in-card carousel).
+- `listings` has no `title` column (there isn't one in `public.listings`); the mobile card's heading is synthesized client-side from `wg_type` + place instead. Only the **best-matching** (highest `compatibility_score`, #66; previously nearest) of up to 5 listings on a host card is shown for now (no in-card carousel).
 - `tag_slugs` labels come from the `lifestyle_tags` catalog (`label_de`/`label_en`, fetched once via `@/features/profile`'s `useLifestyleTags()`), not an app-side i18n dictionary -- the mock-data card types had invented their own fixed tag/`wg_type` enums that didn't match the real ones (`WG_TYPES` in `@/features/profile`), which is also now fixed.
-- Only each card's **cover photo** is signed (a host card's cover is its nearest listing's own `listing-photos`, not the host's `profile-photos` selfie; no fallback between the two if the listing has none yet -- the card just shows the placeholder).
+- Only each card's **cover photo** is signed (a host card's cover is its best-matching listing's own `listing-photos`, not the host's `profile-photos` selfie; no fallback between the two if the listing has none yet -- the card just shows the placeholder).
 - Pagination: `p_cursor` from the last row of a page is kept as a TanStack Query `useInfiniteQuery` page param; the client fetches the next page once 3 or fewer cards remain in the deck, not only once it's empty.
 
 ## Chat (messages) (#34)

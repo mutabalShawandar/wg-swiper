@@ -78,16 +78,21 @@ set local role authenticated;
 
 -- Seeker a1
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000a1","role":"authenticated"}', true);
+-- b6 (rent_warm 500, well under a1's budget_max 700) now outranks b1 (nearest
+-- listing rent_warm 600, a tighter budget margin) despite equal distance:
+-- compatibility_score weighs budget margin, so distance ties no longer fall
+-- back to id order alone. See compatibility_score.test.sql for the scoring
+-- unit tests behind this.
 select results_eq($$select right(profile_id::text, 2), distance_km from public.get_discovery_feed()$$,
-  $$values ('b1'::text, 3), ('b6'::text, 3)$$,
-  'seeker feed: fitting hosts only, nearest first (ties by id); excludes far, over budget, too late, inactive, blocked both ways, not onboarded, matched');
+  $$values ('b6'::text, 3), ('b1'::text, 3)$$,
+  'seeker feed: fitting hosts only, best compatibility score first (budget margin breaks the distance tie); excludes far, over budget, too late, inactive, blocked both ways, not onboarded, matched');
 select is((select role from public.get_discovery_feed() limit 1), 'host'::public.user_role, 'seeker sees host cards');
 select results_eq($$select display_name, age, bio, tag_slugs, photo_paths, city, district, plz from public.get_discovery_feed() limit 1$$,
-  $$values ('Host b1'::text, extract(year from age(current_date, date '1990-05-17'))::int, 'flat'::text,
-            array['cooking_together', 'quiet'], array['00000000-0000-0000-0000-0000000000b1/main.jpg', '00000000-0000-0000-0000-0000000000b1/second.jpg'],
-            'Berlin'::text, 'Mitte'::text, '10115'::text)$$,
-  'host card: name, computed age, bio, tags, ordered photos, city/district/PLZ of the nearest listing');
-select is((select jsonb_array_length(listings) from public.get_discovery_feed() limit 1), 2, 'host card lists all fitting listings');
+  $$values ('Host b6'::text, extract(year from age(current_date, date '1990-05-17'))::int, 'flat'::text,
+            array[]::text[], array[]::text[],
+            'Berlin'::text, 'Prenzlauer Berg'::text, '10405'::text)$$,
+  'host card: name, computed age, bio, tags, ordered photos, city/district/PLZ of the top-scoring listing');
+select is((select jsonb_array_length(listings) from public.get_discovery_feed() where right(profile_id::text, 2) = 'b1'), 2, 'host card lists all fitting listings');
 select results_eq($$select l->>'id', (l->>'distance_km')::int, l->'photo_paths', (l->>'rent_warm')::int
                      from public.get_discovery_feed() f, jsonb_array_elements(f.listings) l where right(f.profile_id::text, 2) = 'b1'$$,
   $$values ('10000000-0000-0000-0000-0000000000b1'::text, 3, '["10000000-0000-0000-0000-0000000000b1/room.jpg"]'::jsonb, 600),
@@ -101,9 +106,9 @@ select is((select count(*)::int from public.get_discovery_feed() f
 select ok((select bool_and(budget_min is null and budget_max is null and move_in_from is null) from public.get_discovery_feed()), 'seeker-only fields are null on host cards');
 
 -- Pagination
-select results_eq($$select right(profile_id::text, 2) from public.get_discovery_feed(1)$$, $$values ('b1'::text)$$, 'limit 1 returns first card');
+select results_eq($$select right(profile_id::text, 2) from public.get_discovery_feed(1)$$, $$values ('b6'::text)$$, 'limit 1 returns first card');
 select results_eq($$select right(profile_id::text, 2) from public.get_discovery_feed(1, (select cursor from public.get_discovery_feed(1)))$$,
-  $$values ('b6'::text)$$, 'cursor returns the next card');
+  $$values ('b1'::text)$$, 'cursor returns the next card');
 select is((select count(*)::int from public.get_discovery_feed(5, (select cursor from public.get_discovery_feed(1, (select cursor from public.get_discovery_feed(1)))))),
   0, 'last page is empty');
 select is((select count(*)::int from public.get_discovery_feed(0)), 1, 'p_limit below 1 is clamped to 1');
