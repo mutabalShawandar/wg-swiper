@@ -2,10 +2,10 @@
 title: Bulk dev seed data (NRW region)
 type: change
 branch: chore/bulk-dev-seed-nrw
-pr: <filled in on PR creation>
+pr: https://github.com/mutabalShawandar/wg-swiper/pull/62
 status: done
 date: 2026-12-08
-security: pending
+security: SAFE @ e0bef47
 ---
 <!-- Public repo. Names only, never values: no keys, tokens, URLs with secrets, logs, emails or personal data. -->
 
