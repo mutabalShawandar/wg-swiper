@@ -3,7 +3,7 @@
 -- entirely), never by anon/authenticated through PostgREST.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(11);
+select plan(15);
 
 select ok((select relrowsecurity from pg_class where oid = 'private.geocode_cache'::regclass), 'RLS enabled on geocode_cache');
 select ok((select count(*)::int from pg_policy where polrelid = 'private.geocode_cache'::regclass) > 0, 'geocode_cache has at least one explicit policy');
@@ -30,6 +30,13 @@ select lives_ok($$insert into private.geocode_cache (city, lat, lon, source) val
 select throws_ok($$insert into private.geocode_cache (city, lat, lon) values ('Köln', 50.9375, 6.9603)$$, '23514', null, 'city must already be normalized (lowercase, trimmed)');
 select throws_ok($$insert into private.geocode_cache (city, lat, lon) values ('münchen', 91, 11.58)$$, '23514', null, 'lat is bounded to [-90, 90]');
 select throws_ok($$insert into private.geocode_cache (city, lat, lon) values ('münchen', 48.14, 181)$$, '23514', null, 'lon is bounded to [-180, 180]');
+
+-- Negative caching (security-review follow-up): a "not found" result is cached too, keyed the
+-- same way, so a repeated lookup of an unknown/nonsense city never re-hits Nominatim either.
+select lives_ok($$insert into private.geocode_cache (city, found, lat, lon) values ('nonexistenttown', false, null, null)$$, 'a cached miss (found = false, lat/lon null) can be inserted');
+select is((select found from private.geocode_cache where city = 'nonexistenttown'), false, 'the cached-miss row reads back as found = false');
+select throws_ok($$insert into private.geocode_cache (city, found, lat, lon) values ('somewhere', false, 50.0, 8.0)$$, '23514', null, 'found = false requires lat/lon to both be null');
+select throws_ok($$insert into private.geocode_cache (city, found, lat, lon) values ('nowhere', true, null, null)$$, '23514', null, 'found = true (the default) requires lat/lon to both be set');
 
 -- As anon/authenticated (over PostgREST's effective privilege model): RLS denies everything,
 -- same as a direct attempt would be rejected even if a grant were mistakenly added later.
