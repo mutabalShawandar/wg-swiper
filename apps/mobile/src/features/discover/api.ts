@@ -68,10 +68,11 @@ export async function signPhotoUrls(
  * The raw storage path for a row's cover photo, and which bucket it lives in. Only the cover is
  * ever shown (`DiscoverCardView` only renders `card.photos[0]`), so only it needs signing.
  *
- * Deliberately **not** mixed per card: a host card's cover always comes from its nearest
- * listing's own `listing-photos` (the room, which is what a seeker is actually browsing), never
- * a fallback to the host's own `profile-photos` selfie -- if that listing has no photos yet, the
- * card just shows the placeholder. See the `.agents/` entry for this branch.
+ * Deliberately **not** mixed per card: a host card's cover always comes from its best-matching
+ * (highest compatibility score, #66) listing's own `listing-photos` (the room, which is what a
+ * seeker is actually browsing), never a fallback to the host's own `profile-photos` selfie -- if
+ * that listing has no photos yet, the card just shows the placeholder. See the `.agents/` entry
+ * for this branch.
  */
 export function coverPhotoRef(row: DiscoveryRow): { bucket: PhotoBucket; path: string } | null {
   if (row.role === 'host') {
