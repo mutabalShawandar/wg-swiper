@@ -4,6 +4,7 @@ import { supabase } from '@/lib/supabase';
 import {
   DEFAULT_SEEKER_RADIUS_KM,
   GEOCODE_CITY_FUNCTION,
+  GEOCODE_TIMEOUT_MS,
   MAX_PHOTOS,
   PHOTO_SIGNED_URL_TTL,
   PROFILE_PHOTO_BUCKET,
@@ -82,15 +83,26 @@ const geocodeResultSchema = z
  * `get_discovery_feed()`'s exact-city-string fallback keeps working without a `location` point.
  */
 async function geocodeCity(city: string): Promise<{ lat: number; lon: number } | null> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const timedOut = new Promise<null>((resolve) => {
+    timer = setTimeout(() => resolve(null), GEOCODE_TIMEOUT_MS);
+  });
+  const lookup = (async () => {
+    try {
+      const { data, error } = await supabase.functions.invoke(GEOCODE_CITY_FUNCTION, {
+        body: { city },
+      });
+      if (error) return null;
+      return geocodeResultSchema.parse(data);
+    } catch {
+      // Network failure, or a response shape that doesn't even match the nullable schema above.
+      return null;
+    }
+  })();
   try {
-    const { data, error } = await supabase.functions.invoke(GEOCODE_CITY_FUNCTION, {
-      body: { city },
-    });
-    if (error) return null;
-    return geocodeResultSchema.parse(data);
-  } catch {
-    // Network failure, or a response shape that doesn't even match the nullable schema above.
-    return null;
+    return await Promise.race([lookup, timedOut]);
+  } finally {
+    clearTimeout(timer);
   }
 }
 
@@ -107,10 +119,10 @@ export async function upsertSeekerPrefs(input: SeekerPrefsInput): Promise<void> 
     budget_max: input.budgetMax,
     preferred_wg_types: input.preferredWgTypes,
     move_in_from: input.moveInFrom === '' ? null : input.moveInFrom,
-    ...(geocoded && {
-      location: `SRID=4326;POINT(${geocoded.lon} ${geocoded.lat})`,
-      radius_km: DEFAULT_SEEKER_RADIUS_KM,
-    }),
+    // Always written: on a failed lookup, a point left over from a previous city would keep
+    // radius matching around the old city while `city` says the new one.
+    location: geocoded ? `SRID=4326;POINT(${geocoded.lon} ${geocoded.lat})` : null,
+    ...(geocoded && { radius_km: DEFAULT_SEEKER_RADIUS_KM }),
   });
   if (error) throw error;
 }

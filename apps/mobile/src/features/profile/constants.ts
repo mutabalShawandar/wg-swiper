@@ -28,6 +28,13 @@ export const GEOCODE_CITY_FUNCTION = 'geocode-city';
  */
 export const DEFAULT_SEEKER_RADIUS_KM = 15;
 
+/**
+ * Client-side cap on the optional `geocode-city` call. Geocoding must never hold up Save /
+ * Finish: the function's own Nominatim fetch times out at 5 s, so this leaves headroom for
+ * cold starts and network latency before falling back to city-string matching.
+ */
+export const GEOCODE_TIMEOUT_MS = 8000;
+
 /** `wg_type` enum values (`docs/api.md`); UI labels come from i18n `wgType.<value>`. */
 export const WG_TYPES = [
   'zweck_wg',
